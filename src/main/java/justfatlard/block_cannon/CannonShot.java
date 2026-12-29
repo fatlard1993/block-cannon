@@ -63,8 +63,8 @@ public final class CannonShot extends Snowball {
 		if (level() instanceof ServerLevel level) {
 			if (getPassengers().isEmpty()) dress(level);
 			// Nothing is loaded for a shot: at the edge of what is, it comes down where it is.
-			BlockPos next = BlockPos.containing(position().add(getDeltaMovement()));
-			if (tickCount > LONGEST_FLIGHT || !level.isPositionEntityTicking(next)) {
+			Vec3 next = position().add(getDeltaMovement());
+			if (tickCount > LONGEST_FLIGHT || !level.isPositionEntityTicking(BlockPos.containing(next)) || !Land.ready(level, position(), next, 2)) {
 				Landing.drop(level, position(), getItem());
 				end();
 				return;

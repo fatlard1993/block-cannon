@@ -3,7 +3,6 @@ package justfatlard.block_cannon;
 import com.mojang.math.Transformation;
 import justfatlard.block_cannon.mixin.DisplayAccess;
 import justfatlard.block_cannon.mixin.ItemDisplayAccess;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Display;
@@ -37,7 +36,7 @@ final class Barrel {
 
 	/** Draws it pointing this way. Whether it has yet to settle. */
 	boolean pose(ServerLevel level, Vec3 pivot, float yaw, float pitch) {
-		if (!level.isLoaded(BlockPos.containing(pivot))) return true;
+		if (!Land.ready(level, pivot, 0)) return true;
 		boolean fresh = false;
 		if (yoke == null || yoke.isRemoved()) {
 			yoke = Part.stand(level, pivot, "yoke");

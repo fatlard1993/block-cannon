@@ -60,6 +60,12 @@ final class Landing {
 		Vec3 at = hit.getLocation();
 		Vec3 way = shot.getDeltaMovement().normalize();
 		Entity by = shot.getOwner();
+		// A blast looks about twice its size round it, and all of that has to be there to look at.
+		double reach = Math.max(effect.blast().map(blast -> blast.radius(shot.powder()) * 2).orElse(0.0), effect.burst().map(Effect.Burst::radius).orElse(0.0));
+		if (!Land.ready(level, at, reach + 2)) {
+			drop(level, at, load);
+			return;
+		}
 		Harm harm = new Harm(level, shot, by);
 
 		boolean worn = false;
@@ -154,7 +160,7 @@ final class Landing {
 			int reach = (int) Math.ceil(burst.radius());
 			BlockPos middle = BlockPos.containing(at);
 			for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-reach, -reach, -reach), middle.offset(reach, reach, reach))) {
-				if (level.isLoaded(pos) && level.getBlockState(pos).getBlock() instanceof BaseFireBlock && level.mayInteract(gunner, pos)) {
+				if (level.getBlockState(pos).getBlock() instanceof BaseFireBlock && level.mayInteract(gunner, pos)) {
 					level.removeBlock(pos, false);
 				}
 			}

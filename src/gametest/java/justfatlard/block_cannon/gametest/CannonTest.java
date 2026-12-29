@@ -8,6 +8,7 @@ import justfatlard.block_cannon.CannonBlock;
 import justfatlard.block_cannon.CannonBlockEntity;
 import justfatlard.block_cannon.CannonShot;
 import justfatlard.block_cannon.Config;
+import justfatlard.block_cannon.Land;
 import justfatlard.block_cannon.Shots;
 import justfatlard.pandorical.gametest.Smoke;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -65,6 +66,7 @@ public final class CannonTest implements FabricClientGameTest {
 			spares();
 			refuses();
 			works();
+			edges();
 
 			System.out.println("CANNON " + passed + " passed, " + failed.size() + " failed");
 			if (passed + failed.size() < 30) failed.add("only " + (passed + failed.size()) + " checks ran");
@@ -254,6 +256,32 @@ public final class CannonTest implements FabricClientGameTest {
 		run(level -> level.setBlockAndUpdate(yard.west(), Blocks.REDSTONE_BLOCK.defaultBlockState()));
 		game.waitTicks(14);
 		check("redstone fires it", wired.isEmpty(), "still packed");
+	}
+
+	/** Land asked for and not made yet, where the game's own check already says it is loaded. */
+	private void edges() {
+		run(level -> {
+			int x = (yard.getX() >> 4) + 200;
+			int z = yard.getZ() >> 4;
+			level.setChunkForced(x, z, true);
+			level.getChunkSource().tick(() -> false, false);
+			BlockPos coming = null;
+			for (BlockPos each : BlockPos.betweenClosed(x - 2, 0, z - 2, x + 2, 0, z + 2)) {
+				BlockPos at = new BlockPos(each.getX() * 16 + 8, 80, each.getZ() * 16 + 8);
+				if (level.hasChunkAt(at) && level.getChunkSource().getChunkNow(each.getX(), each.getZ()) == null) coming = at;
+			}
+			check("there is land on its way to try this at", coming != null, "all of it is made, or none was asked for");
+			if (coming != null) {
+				Vec3 there = Vec3.atCenterOf(coming);
+				Vec3 here = Vec3.atCenterOf(yard);
+				check("land on its way is not ready", !Land.ready(level, there, 0), "called ready");
+				check("nor a line to it, from either end", !Land.ready(level, here, there, 0) && !Land.ready(level, there, here, 0), "called ready");
+				check("no shot goes off there", !Shots.fire(level, null, new ItemStack(Items.STONE), 4, there, 0, 0), "fired");
+				check("and it is still on its way after all that", level.getChunkSource().getChunkNow(coming.getX() >> 4, coming.getZ() >> 4) == null, "something waited for it");
+			}
+			check("the yard is ready", Land.ready(level, Vec3.atCenterOf(yard), 16), "called not ready");
+			level.setChunkForced(x, z, false);
+		});
 	}
 
 	// --- Hands ---

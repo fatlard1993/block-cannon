@@ -53,7 +53,8 @@ public final class Shots {
 	 * @return whether it went
 	 */
 	public static boolean fire(ServerLevel level, @Nullable Entity by, ItemStack load, int powder, Vec3 pivot, float yaw, float pitch) {
-		if (!room()) return false;
+		// At the edge of what is loaded, a look along the barrel would hold the server until the land there is made.
+		if (!room() || !Land.ready(level, pivot, SPRAY_REACH + 2)) return false;
 		double[] way = Ballistics.direction(yaw, pitch);
 		Vec3 along = new Vec3(way[0], way[1], way[2]);
 		Vec3 muzzle = pivot.add(along.scale(Ballistics.exit(0.5, CannonBlockEntity.PIVOT, 0.5, way) + 0.02));
