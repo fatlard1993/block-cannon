@@ -1,0 +1,6 @@
+{
+	"parent": "block-cannon-justfatlard:block/template_yoke",
+	"textures": {
+		"wood": "minecraft:block/bamboo_planks"
+	}
+}

@@ -1,0 +1,18 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "redstone",
+	"group": "block_cannon",
+	"key": {
+		"I": "minecraft:iron_ingot",
+		"F": "minecraft:flint_and_steel",
+		"P": "minecraft:spruce_planks"
+	},
+	"pattern": [
+		"III",
+		"IFI",
+		"PPP"
+	],
+	"result": {
+		"id": "block-cannon-justfatlard:spruce_block_cannon"
+	}
+}

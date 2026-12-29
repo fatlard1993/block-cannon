@@ -36,9 +36,17 @@ public final class CannonBlock extends HorizontalDirectionalBlock implements Ent
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 	private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 5, 16), Block.box(1, 5, 4, 15, 15, 12));
 
-	public CannonBlock(Properties properties) {
+	/** The planks it is made of, as vanilla names them. */
+	private final String wood;
+
+	public CannonBlock(String wood, Properties properties) {
 		super(properties);
+		this.wood = wood;
 		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(POWERED, false));
+	}
+
+	public String wood() {
+		return wood;
 	}
 
 	@Override

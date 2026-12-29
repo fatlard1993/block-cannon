@@ -1,0 +1,6 @@
+{
+	"parent": "block-cannon-justfatlard:item/template_block_cannon",
+	"textures": {
+		"wood": "minecraft:block/acacia_planks"
+	}
+}

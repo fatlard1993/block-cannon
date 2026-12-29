@@ -1,0 +1,6 @@
+{
+	"parent": "block-cannon-justfatlard:block/template_mount",
+	"textures": {
+		"wood": "minecraft:block/poplar_planks"
+	}
+}

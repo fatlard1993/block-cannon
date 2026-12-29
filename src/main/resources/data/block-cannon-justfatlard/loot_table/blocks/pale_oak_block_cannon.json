@@ -1,0 +1,26 @@
+{
+	"type": "minecraft:block",
+	"pools": [
+		{
+			"rolls": 1,
+			"condition": {
+				"type": "minecraft:survives_explosion"
+			},
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "block-cannon-justfatlard:pale_oak_block_cannon",
+					"modifier": {
+						"type": "minecraft:copy_components",
+						"source": "block_entity",
+						"include": [
+							"minecraft:custom_name",
+							"minecraft:trim"
+						]
+					}
+				}
+			]
+		}
+	],
+	"random_sequence": "block-cannon-justfatlard:blocks/pale_oak_block_cannon"
+}

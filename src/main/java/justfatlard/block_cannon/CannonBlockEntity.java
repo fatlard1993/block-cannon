@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -220,7 +221,7 @@ public final class CannonBlockEntity extends BlockEntity implements WorldlyConta
 			level.sendParticles(ParticleTypes.SMALL_FLAME, at.x, at.y, at.z, 2, 0.05, 0.05, 0.05, 0.01);
 			if (--fuse == 0) fire(level);
 		}
-		boolean settling = barrel.pose(level, pivot(), worldYaw(), pitch);
+		boolean settling = barrel.pose(level, pivot(), worldYaw(), pitch, ((CannonBlock) getBlockState().getBlock()).wood(), components().get(DataComponents.TRIM));
 		return gunner != null || fuse > 0 || settling;
 	}
 

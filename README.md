@@ -4,13 +4,15 @@ A cannon you pack with gunpowder and load with almost any block, then aim every 
 
 ## The cannon
 
-Five iron ingots, a flint and steel and three planks of any wood:
+Five iron ingots, a flint and steel and three planks of one wood. Its mount is made of those planks, and there is one for every wood:
 
 ```
 iron    iron             iron
 iron    flint and steel  iron
 planks  planks           planks
 ```
+
+With [Smithing Templates](https://github.com/fatlard1993/smithing-templates) installed, a cannon takes any armor trim at the smithing table. The barrel wears it, and keeps it when you mine the cannon and set it down again.
 
 The mount stays where you put it. The barrel turns all the way round, and straight up or down.
 

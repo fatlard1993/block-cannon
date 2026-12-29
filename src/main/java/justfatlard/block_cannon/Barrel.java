@@ -10,6 +10,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.equipment.trim.ArmorTrim;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -35,15 +36,15 @@ final class Barrel {
 	private int kicked;
 
 	/** Draws it pointing this way. Whether it has yet to settle. */
-	boolean pose(ServerLevel level, Vec3 pivot, float yaw, float pitch) {
+	boolean pose(ServerLevel level, Vec3 pivot, float yaw, float pitch, String wood, @Nullable ArmorTrim trim) {
 		if (!Land.ready(level, pivot, 0)) return true;
 		boolean fresh = false;
 		if (yoke == null || yoke.isRemoved()) {
-			yoke = Part.stand(level, pivot, "yoke");
+			yoke = Part.stand(level, pivot, wood + "_yoke", null);
 			fresh = true;
 		}
 		if (tube == null || tube.isRemoved()) {
-			tube = Part.stand(level, pivot, "barrel");
+			tube = Part.stand(level, pivot, "barrel", trim);
 			fresh = true;
 		}
 		boolean jolted = kicked == KICK_TICKS || kicked == KICK_TICKS - 1;
@@ -80,9 +81,10 @@ final class Barrel {
 			super(EntityTypes.ITEM_DISPLAY, level);
 		}
 
-		private static Part stand(ServerLevel level, Vec3 at, String model) {
+		private static Part stand(ServerLevel level, Vec3 at, String model, @Nullable ArmorTrim trim) {
 			ItemStack drawn = new ItemStack(Items.IRON_BLOCK);
 			drawn.set(DataComponents.ITEM_MODEL, BlockCannon.id(model));
+			if (trim != null) drawn.set(DataComponents.TRIM, trim);
 			Part part = showing(level, drawn);
 			part.setPos(at);
 			level.addFreshEntity(part);

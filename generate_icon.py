@@ -95,6 +95,12 @@ def decode_png(data):
             break
 
     channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[ctype]
+    # Greyscale and RGB images mark their bare pixels with one key colour in tRNS.
+    key = None
+    if trns and ctype == 0:
+        key = struct.unpack(">H", trns[:2])[0]
+    elif trns and ctype == 2:
+        key = struct.unpack(">HHH", trns[:6])
     stride = (width * channels * depth + 7) // 8
     step = max(1, (channels * depth) // 8)
     raw = zlib.decompress(idat)
@@ -143,7 +149,7 @@ def decode_png(data):
                     row.append((r, g, b, a))
                 else:
                     v = value * 255 // mask
-                    row.append((v, v, v, 255))
+                    row.append((v, v, v, 0 if value == key else 255))
             pixels.append(row)
         return pixels
 
@@ -155,11 +161,12 @@ def decode_png(data):
             if ctype == 6:
                 row.append(tuple(out[i:i + 4]))
             elif ctype == 2:
-                row.append((out[i], out[i + 1], out[i + 2], 255))
+                rgb = (out[i], out[i + 1], out[i + 2])
+                row.append(rgb + (0 if rgb == key else 255,))
             elif ctype == 4:
                 row.append((out[i], out[i], out[i], out[i + 1]))
             elif ctype == 0:
-                row.append((out[i], out[i], out[i], 255))
+                row.append((out[i], out[i], out[i], 0 if out[i] == key else 255))
             else:
                 r, g, b = palette[out[i] * 3:out[i] * 3 + 3]
                 a = trns[out[i]] if trns and out[i] < len(trns) else 255

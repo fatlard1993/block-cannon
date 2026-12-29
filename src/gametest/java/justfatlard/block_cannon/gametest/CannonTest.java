@@ -17,9 +17,15 @@ import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
@@ -33,6 +39,10 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SmithingTrimRecipe;
+import net.minecraft.world.item.equipment.trim.TrimPatterns;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -67,6 +77,8 @@ public final class CannonTest implements FabricClientGameTest {
 			refuses();
 			works();
 			edges();
+			woods();
+			trims();
 
 			System.out.println("CANNON " + passed + " passed, " + failed.size() + " failed");
 			if (passed + failed.size() < 30) failed.add("only " + (passed + failed.size()) + " checks ran");
@@ -79,7 +91,7 @@ public final class CannonTest implements FabricClientGameTest {
 	private void byHand() {
 		clear();
 		BlockPos at = yard;
-		run(level -> level.setBlockAndUpdate(at, BlockCannon.CANNON.defaultBlockState().setValue(CannonBlock.FACING, Direction.EAST)));
+		run(level -> level.setBlockAndUpdate(at, BlockCannon.cannon("spruce").defaultBlockState().setValue(CannonBlock.FACING, Direction.EAST)));
 		game.command("gamemode survival");
 		game.command("tp @s %d %d %d 0 35".formatted(at.getX(), at.getY(), at.getZ() - 2));
 		hold(new ItemStack(Items.GUNPOWDER, 8));
@@ -258,6 +270,56 @@ public final class CannonTest implements FabricClientGameTest {
 		check("redstone fires it", wired.isEmpty(), "still packed");
 	}
 
+	/** One on every plank vanilla has, made from that plank and no other. */
+	private void woods() {
+		run(level -> {
+			List<String> without = new ArrayList<>();
+			List<String> wrong = new ArrayList<>();
+			int planks = 0;
+			for (var plank : BuiltInRegistries.ITEM.getTagOrEmpty(ItemTags.PLANKS)) {
+				Identifier id = BuiltInRegistries.ITEM.getKey(plank.value());
+				if (!id.getNamespace().equals("minecraft")) continue;
+				planks++;
+				String wood = id.getPath().replace("_planks", "");
+				CannonBlock cannon = BlockCannon.cannon(wood);
+				if (!cannon.wood().equals(wood)) without.add(wood);
+				ItemStack iron = new ItemStack(Items.IRON_INGOT);
+				ItemStack floor = new ItemStack(plank.value());
+				CraftingInput grid = CraftingInput.of(3, 3, List.of(iron, iron, iron, iron, new ItemStack(Items.FLINT_AND_STEEL), iron, floor, floor, floor));
+				ItemStack made = level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level).map(recipe -> recipe.value().assemble(grid)).orElse(ItemStack.EMPTY);
+				if (!made.is(cannon.asItem())) wrong.add(wood + " makes " + made);
+			}
+			check("there is a cannon for every plank", planks >= 13 && without.isEmpty(), planks + " planks, none for " + without);
+			check("each is made from its own planks", planks >= 13 && wrong.isEmpty(), wrong.toString());
+		});
+	}
+
+	/** A trim goes on at the smithing table, shows on the barrel, and comes back with the cannon. */
+	private void trims() {
+		clear();
+		ItemStack plain = new ItemStack(BlockCannon.cannon("cherry"));
+		ItemStack trimmed = get(level -> SmithingTrimRecipe.applyTrim(plain, new ItemStack(Items.GOLD_INGOT),
+			level.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.WARD)));
+		check("Smithing Templates takes a cannon", get(level -> plain.is(TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("smithing-templates-justfatlard", "trimmable")))), "it is not in that mod's tag");
+		game.command("gamemode survival");
+		game.command("tp @s %d %d %d 0 60".formatted(yard.getX(), yard.getY(), yard.getZ() - 2));
+		hold(trimmed);
+		use();
+		BlockPos at = get(level -> BlockPos.betweenClosedStream(yard.offset(-3, 0, -3), yard.offset(3, 2, 3)).map(BlockPos::immutable).filter(pos -> level.getBlockEntity(pos) instanceof CannonBlockEntity).findFirst().orElse(null));
+		check("a trimmed cannon is set down like any other", at != null, "nothing stands there");
+		if (at != null) {
+			game.waitTicks(4);
+			List<ItemStack> drawn = get(level -> level.getEntitiesOfClass(Display.ItemDisplay.class, new AABB(at).inflate(1)).stream().map(each -> each.getSlot(0).get()).toList());
+			check("its barrel wears the trim", drawn.stream().filter(each -> trimmed.get(DataComponents.TRIM).equals(each.get(DataComponents.TRIM))).count() == 1, "drawn as " + drawn);
+			check("its yoke is of its own wood", drawn.stream().anyMatch(each -> BlockCannon.id("cherry_yoke").equals(each.get(DataComponents.ITEM_MODEL))), "drawn as " + drawn);
+			run(level -> level.destroyBlock(at, true));
+			game.waitTicks(2);
+			List<ItemStack> back = get(level -> level.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(4)).stream().map(ItemEntity::getItem).toList());
+			check("mined, it keeps its trim", back.size() == 1 && ItemStack.isSameItemSameComponents(back.getFirst(), trimmed), "dropped " + back);
+		}
+		game.command("gamemode creative");
+	}
+
 	/** Land asked for and not made yet, where the game's own check already says it is loaded. */
 	private void edges() {
 		run(level -> {
@@ -355,7 +417,7 @@ public final class CannonTest implements FabricClientGameTest {
 
 	private CannonBlockEntity put() {
 		return get(level -> {
-			level.setBlockAndUpdate(yard, BlockCannon.CANNON.defaultBlockState().setValue(CannonBlock.FACING, Direction.SOUTH));
+			level.setBlockAndUpdate(yard, BlockCannon.cannon("spruce").defaultBlockState().setValue(CannonBlock.FACING, Direction.SOUTH));
 			return (CannonBlockEntity) level.getBlockEntity(yard);
 		});
 	}
