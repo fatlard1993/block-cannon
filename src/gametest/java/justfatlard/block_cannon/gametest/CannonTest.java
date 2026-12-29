@@ -13,10 +13,11 @@ import justfatlard.block_cannon.Shots;
 import justfatlard.pandorical.gametest.Smoke;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -43,6 +44,7 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SmithingTrimRecipe;
 import net.minecraft.world.item.equipment.trim.TrimPatterns;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -79,11 +81,12 @@ public final class CannonTest implements FabricClientGameTest {
 			edges();
 			woods();
 			trims();
-
-			System.out.println("CANNON " + passed + " passed, " + failed.size() + " failed");
-			if (passed + failed.size() < 30) failed.add("only " + (passed + failed.size()) + " checks ran");
-			if (!failed.isEmpty()) throw new AssertionError("cannon: " + String.join("; ", failed));
+			leftAndFound();
 		});
+		reopened(context);
+		System.out.println("CANNON " + passed + " passed, " + failed.size() + " failed");
+		if (passed + failed.size() < 30) failed.add("only " + (passed + failed.size()) + " checks ran");
+		if (!failed.isEmpty()) throw new AssertionError("cannon: " + String.join("; ", failed));
 	}
 
 	// --- The cases ---
@@ -344,6 +347,65 @@ public final class CannonTest implements FabricClientGameTest {
 			check("the yard is ready", Land.ready(level, Vec3.atCenterOf(yard), 16), "called not ready");
 			level.setChunkForced(x, z, false);
 		});
+	}
+
+	/** Its land saved while it stands, let go of, and come back to: stored entities would now be beside the fresh ones. */
+	private void leftAndFound() {
+		int x = (yard.getX() >> 4) + 300;
+		int z = yard.getZ() >> 4;
+		BlockPos at = new BlockPos(x * 16 + 8, 100, z * 16 + 8);
+		run(level -> {
+			level.setChunkForced(x, z, true);
+			level.setBlockAndUpdate(at, BlockCannon.cannon("spruce").defaultBlockState());
+		});
+		check("a cannon far off is drawn", until(level -> parts(level, at) == 2), get(level -> parts(level, at)) + " parts");
+		run(level -> level.getServer().saveEverything(true, true, true));
+		run(level -> level.setChunkForced(x, z, false));
+		boolean gone = until(level -> level.getChunkSource().getChunkNow(x, z) == null && !level.areEntitiesLoaded(ChunkPos.pack(x, z)));
+		check("its land can be left", gone, "still loaded");
+		if (gone) {
+			run(level -> level.setChunkForced(x, z, true));
+			boolean back = until(level -> level.areEntitiesLoaded(ChunkPos.pack(x, z)) && parts(level, at) >= 2);
+			game.waitTicks(40);
+			int parts = get(level -> parts(level, at));
+			check("a cannon left and come back to has one barrel", back && parts == 2, parts + " parts");
+		}
+		run(level -> level.setChunkForced(x, z, false));
+	}
+
+	/** The same through closing the world and opening it again. */
+	private void reopened(ClientGameTestContext context) {
+		List<BlockPos> at = new ArrayList<>();
+		TestWorldSave save;
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			save = world.getWorldSave();
+			world.getServer().runOnServer(server -> {
+				at.add(server.getPlayerList().getPlayers().getFirst().blockPosition().offset(3, 2, 0));
+				server.overworld().setBlockAndUpdate(at.getFirst(), BlockCannon.cannon("spruce").defaultBlockState());
+			});
+			context.waitTicks(20);
+			int before = world.getServer().computeOnServer(server -> parts(server.overworld(), at.getFirst()));
+			check("a cannon is drawn before its world is closed", before == 2, before + " parts");
+		}
+		try (TestSingleplayerContext world = save.open()) {
+			context.waitTicks(60);
+			boolean stands = world.getServer().computeOnServer(server -> server.overworld().getBlockEntity(at.getFirst()) instanceof CannonBlockEntity);
+			int after = world.getServer().computeOnServer(server -> parts(server.overworld(), at.getFirst()));
+			check("a cannon in a world opened again has one barrel", stands && after == 2, stands ? after + " parts" : "no cannon there");
+		}
+	}
+
+	private static int parts(ServerLevel level, BlockPos at) {
+		return level.getEntitiesOfClass(Display.ItemDisplay.class, new AABB(at).inflate(1)).size();
+	}
+
+	/** Whether this comes true within twenty seconds of play. */
+	private boolean until(Function<ServerLevel, Boolean> what) {
+		for (int tries = 0; tries < 40; tries++) {
+			if (get(what)) return true;
+			game.waitTicks(10);
+		}
+		return get(what);
 	}
 
 	// --- Hands ---
