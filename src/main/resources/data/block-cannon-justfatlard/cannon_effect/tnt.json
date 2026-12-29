@@ -1,0 +1,11 @@
+{
+	"loads": [
+		"minecraft:tnt"
+	],
+	"speed": 0.9,
+	"damage": 4,
+	"blast": {
+		"radius": 4
+	},
+	"lands": "spent"
+}

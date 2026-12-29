@@ -1,0 +1,40 @@
+{
+	"schemaVersion": 1,
+	"id": "block-cannon-justfatlard",
+	"version": "${version}",
+	"name": "Block Cannon",
+	"description": "A cannon you pack with gunpowder and load with any whole block or full bucket, then aim every way and fire",
+	"authors": [
+		"justfatlard"
+	],
+	"license": "MIT",
+	"icon": "assets/block-cannon-justfatlard/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"justfatlard.block_cannon.BlockCannon"
+		]
+	},
+	"mixins": [
+		"block-cannon.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=${loaderVersion}",
+		"fabric-api": "${fabricApiVersion}",
+		"minecraft": "${minecraftDependency}",
+		"java": ">=25",
+		"pandorical": ">=15.63.0"
+	},
+	"contact": {
+		"homepage": "https://github.com/fatlard1993/block-cannon",
+		"sources": "https://github.com/fatlard1993/block-cannon",
+		"issues": "https://github.com/fatlard1993/block-cannon/issues"
+	},
+	"custom": {
+		"modmenu": {
+			"links": {
+				"modmenu.donate": "https://github.com/sponsors/fatlard1993"
+			}
+		}
+	}
+}

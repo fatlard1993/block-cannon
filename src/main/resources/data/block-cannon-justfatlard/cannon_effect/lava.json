@@ -1,0 +1,11 @@
+{
+	"loads": [
+		"minecraft:lava_bucket"
+	],
+	"speed": 0.8,
+	"damage": 4,
+	"burst": {
+		"radius": 2.5,
+		"burn": 6
+	}
+}

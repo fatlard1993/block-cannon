@@ -1,0 +1,20 @@
+{
+	"loads": [
+		"#minecraft:ice",
+		"minecraft:snow_block"
+	],
+	"damage": 3,
+	"burst": {
+		"radius": 4,
+		"freeze": 4,
+		"douse": true,
+		"effects": [
+			{
+				"id": "minecraft:slowness",
+				"seconds": 4,
+				"level": 2
+			}
+		]
+	},
+	"lands": "spent"
+}

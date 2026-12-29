@@ -1,0 +1,17 @@
+{
+	"loads": [
+		"minecraft:honey_block"
+	],
+	"damage": 1,
+	"shove": 0,
+	"burst": {
+		"radius": 3,
+		"effects": [
+			{
+				"id": "minecraft:slowness",
+				"seconds": 6,
+				"level": 4
+			}
+		]
+	}
+}

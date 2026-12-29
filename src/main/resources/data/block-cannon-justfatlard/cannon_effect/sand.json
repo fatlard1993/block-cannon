@@ -1,0 +1,20 @@
+{
+	"loads": [
+		"minecraft:sand",
+		"minecraft:red_sand",
+		"minecraft:soul_sand",
+		"minecraft:soul_soil"
+	],
+	"damage": 3,
+	"shove": 0.4,
+	"spray": true,
+	"burst": {
+		"effects": [
+			{
+				"id": "minecraft:blindness",
+				"seconds": 4
+			}
+		]
+	},
+	"lands": "spent"
+}

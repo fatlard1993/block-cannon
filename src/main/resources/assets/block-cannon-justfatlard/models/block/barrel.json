@@ -1,0 +1,213 @@
+{
+	"textures": {
+		"metal": "minecraft:block/anvil",
+		"hole": "minecraft:block/black_concrete",
+		"particle": "minecraft:block/anvil"
+	},
+	"elements": [
+		{
+			"from": [
+				4,
+				4,
+				-2
+			],
+			"to": [
+				12,
+				12,
+				16
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						4,
+						4,
+						12,
+						12
+					],
+					"texture": "#metal"
+				},
+				"south": {
+					"uv": [
+						4,
+						4,
+						12,
+						12
+					],
+					"texture": "#metal"
+				},
+				"east": {
+					"uv": [
+						0,
+						4,
+						16,
+						12
+					],
+					"texture": "#metal"
+				},
+				"west": {
+					"uv": [
+						0,
+						4,
+						16,
+						12
+					],
+					"texture": "#metal"
+				},
+				"up": {
+					"uv": [
+						4,
+						0,
+						12,
+						16
+					],
+					"texture": "#metal"
+				},
+				"down": {
+					"uv": [
+						4,
+						0,
+						12,
+						16
+					],
+					"texture": "#metal"
+				}
+			}
+		},
+		{
+			"from": [
+				3,
+				3,
+				16
+			],
+			"to": [
+				13,
+				13,
+				22
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						3,
+						3,
+						13,
+						13
+					],
+					"texture": "#metal"
+				},
+				"south": {
+					"uv": [
+						3,
+						3,
+						13,
+						13
+					],
+					"texture": "#metal"
+				},
+				"east": {
+					"uv": [
+						10,
+						3,
+						16,
+						13
+					],
+					"texture": "#metal"
+				},
+				"west": {
+					"uv": [
+						10,
+						3,
+						16,
+						13
+					],
+					"texture": "#metal"
+				},
+				"up": {
+					"uv": [
+						3,
+						10,
+						13,
+						16
+					],
+					"texture": "#metal"
+				},
+				"down": {
+					"uv": [
+						3,
+						10,
+						13,
+						16
+					],
+					"texture": "#metal"
+				}
+			}
+		},
+		{
+			"from": [
+				5,
+				5,
+				21.9
+			],
+			"to": [
+				11,
+				11,
+				22.05
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						5,
+						5,
+						11,
+						11
+					],
+					"texture": "#hole"
+				},
+				"south": {
+					"uv": [
+						5,
+						5,
+						11,
+						11
+					],
+					"texture": "#hole"
+				},
+				"east": {
+					"uv": [
+						15.849999999999998,
+						5,
+						16.0,
+						11
+					],
+					"texture": "#hole"
+				},
+				"west": {
+					"uv": [
+						15.849999999999998,
+						5,
+						16.0,
+						11
+					],
+					"texture": "#hole"
+				},
+				"up": {
+					"uv": [
+						5,
+						15.849999999999998,
+						11,
+						16.0
+					],
+					"texture": "#hole"
+				},
+				"down": {
+					"uv": [
+						5,
+						15.849999999999998,
+						11,
+						16.0
+					],
+					"texture": "#hole"
+				}
+			}
+		}
+	]
+}

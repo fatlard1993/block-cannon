@@ -1,0 +1,9 @@
+{
+	"loads": [
+		"minecraft:gravel"
+	],
+	"damage": 10,
+	"shove": 0.8,
+	"spray": true,
+	"lands": "spent"
+}

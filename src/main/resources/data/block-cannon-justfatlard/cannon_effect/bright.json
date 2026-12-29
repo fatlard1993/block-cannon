@@ -1,0 +1,21 @@
+{
+	"loads": [
+		"minecraft:glowstone",
+		"minecraft:sea_lantern",
+		"minecraft:shroomlight",
+		"minecraft:ochre_froglight",
+		"minecraft:verdant_froglight",
+		"minecraft:pearlescent_froglight",
+		"minecraft:redstone_lamp"
+	],
+	"damage": 3,
+	"burst": {
+		"radius": 10,
+		"effects": [
+			{
+				"id": "minecraft:glowing",
+				"seconds": 15
+			}
+		]
+	}
+}

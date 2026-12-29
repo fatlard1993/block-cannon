@@ -1,0 +1,376 @@
+package justfatlard.block_cannon.gametest;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
+import justfatlard.block_cannon.BlockCannon;
+import justfatlard.block_cannon.CannonBlock;
+import justfatlard.block_cannon.CannonBlockEntity;
+import justfatlard.block_cannon.CannonShot;
+import justfatlard.block_cannon.Config;
+import justfatlard.block_cannon.Shots;
+import justfatlard.pandorical.gametest.Smoke;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * A cannon used by hand with real keys, then each load fired at a wall or a creature and what came of
+ * it. Every case is run even when one before it fails, and each says so when it passes.
+ */
+public final class CannonTest implements FabricClientGameTest {
+	private Smoke.Session game;
+	private BlockPos yard;
+	private final List<String> failed = new ArrayList<>();
+	private int passed;
+
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		Smoke.run(context, BlockCannon.MOD_ID, session -> {
+			game = session;
+			passed = 0;
+			failed.clear();
+			game.command("gamerule spawn_mobs false");
+			yard = get(level -> game.player().blockPosition()).offset(12, 0, 0);
+
+			byHand();
+			lands();
+			explodes();
+			spillsAndHits();
+			sprays();
+			spares();
+			refuses();
+			works();
+
+			System.out.println("CANNON " + passed + " passed, " + failed.size() + " failed");
+			if (passed + failed.size() < 30) failed.add("only " + (passed + failed.size()) + " checks ran");
+			if (!failed.isEmpty()) throw new AssertionError("cannon: " + String.join("; ", failed));
+		});
+	}
+
+	// --- The cases ---
+
+	private void byHand() {
+		clear();
+		BlockPos at = yard;
+		run(level -> level.setBlockAndUpdate(at, BlockCannon.CANNON.defaultBlockState().setValue(CannonBlock.FACING, Direction.EAST)));
+		game.command("gamemode survival");
+		game.command("tp @s %d %d %d 0 35".formatted(at.getX(), at.getY(), at.getZ() - 2));
+		hold(new ItemStack(Items.GUNPOWDER, 8));
+		for (int click = 0; click < 3; click++) use();
+		check("three clicks pack three gunpowder", cannon(at, CannonBlockEntity::powder) == 3 && held().getCount() == 5, "packed " + cannon(at, CannonBlockEntity::powder) + ", held " + held());
+		hold(new ItemStack(Items.DIRT, 2));
+		use();
+		check("a click loads one block", cannon(at, c -> c.load().is(Items.DIRT) && c.load().getCount() == 1) && held().getCount() == 1, "held " + held());
+		hold(ItemStack.EMPTY);
+		use();
+		look(-60, -30);
+		game.waitTicks(20);
+		float yaw = cannon(at, CannonBlockEntity::worldYaw);
+		check("the barrel follows its gunner's look", Math.abs(yaw + 60) < 1 && Math.abs(cannon(at, CannonBlockEntity::pitch) + 30) < 1, "yaw " + yaw);
+		check("the barrel and its yoke are drawn once each", get(level -> level.getEntitiesOfClass(Display.ItemDisplay.class, new AABB(at).inflate(1)).size()) == 2, "wrong number of displays");
+		game.context().getInput().pressKey(options -> options.keyAttack);
+		game.waitTicks(16);
+		List<CannonShot> flying = get(level -> level.getEntitiesOfClass(CannonShot.class, new AABB(at).inflate(40)));
+		check("a punch at the air fires it", flying.size() == 1 && cannon(at, CannonBlockEntity::isEmpty), flying.size() + " flying");
+		check("the shot flies the way the barrel points", !flying.isEmpty() && flying.getFirst().getX() > at.getX() + 2 && flying.getFirst().getZ() > at.getZ() + 1, "at " + (flying.isEmpty() ? "nowhere" : flying.getFirst().position()));
+		check("the shot is its gunner's", !flying.isEmpty() && flying.getFirst().getOwner() == game.player(), "somebody else's");
+		check("what was fired is drawn riding it", !flying.isEmpty() && flying.getFirst().getPassengers().size() == 1, "nothing rides it");
+		game.context().getInput().holdKeyFor(options -> options.keyShift, 3);
+		look(0, 0);
+		game.waitTicks(15);
+		check("sneaking lets go", Math.abs(cannon(at, CannonBlockEntity::worldYaw) + 60) < 1, "still follows");
+		game.command("gamemode creative");
+	}
+
+	private void lands() {
+		wall();
+		fire(Items.STONE_BRICKS, 4, game.player(), 0);
+		check("a plain block builds where it hits", blocks(Blocks.STONE_BRICKS) == 1 && dropped(Items.STONE_BRICKS) == 0, blocks(Blocks.STONE_BRICKS) + " placed, " + dropped(Items.STONE_BRICKS) + " dropped");
+		wall();
+		fire(Items.STONE_BRICKS, 4, null, 0);
+		check("a shot nobody answers for only drops", blocks(Blocks.STONE_BRICKS) == 0 && dropped(Items.STONE_BRICKS) == 1, blocks(Blocks.STONE_BRICKS) + " placed, " + dropped(Items.STONE_BRICKS) + " dropped");
+		wall();
+		Config.get().shotsChangeBlocks = false;
+		fire(Items.STONE_BRICKS, 4, game.player(), 0);
+		check("with the setting off a block only drops", blocks(Blocks.STONE_BRICKS) == 0 && dropped(Items.STONE_BRICKS) == 1, blocks(Blocks.STONE_BRICKS) + " placed");
+		fire(Items.TNT, 4, game.player(), 0);
+		check("with the setting off TNT breaks nothing", blocks(Blocks.COBBLESTONE) == WALL, blocks(Blocks.COBBLESTONE) + " of the wall left");
+		Config.get().shotsChangeBlocks = true;
+		wall();
+		run(level -> shoot(level, new ItemStack(Items.SLIME_BLOCK), 4, game.player(), 0));
+		game.waitTicks(9);
+		Vec3 way = get(level -> level.getEntitiesOfClass(CannonShot.class, new AABB(yard).inflate(20)).stream().findFirst().map(Entity::getDeltaMovement).orElse(Vec3.ZERO));
+		check("slime comes back off the wall", way.z < -0.1, "going " + way);
+	}
+
+	private void explodes() {
+		wall();
+		fire(Items.IRON_BLOCK, 8, game.player(), 0);
+		check("iron cracks the wall", blocks(Blocks.COBBLESTONE) < WALL, "wall whole");
+		check("iron is there to pick up again", dropped(Items.IRON_BLOCK) == 1 && blocks(Blocks.IRON_BLOCK) == 0, dropped(Items.IRON_BLOCK) + " dropped");
+		wall();
+		fire(Items.TNT, 4, game.player(), 0);
+		check("TNT blows a hole and is gone", blocks(Blocks.COBBLESTONE) < WALL - 6 && dropped(Items.TNT) == 0, blocks(Blocks.COBBLESTONE) + " of the wall left");
+		wall();
+		fire(Items.TNT, 4, null, 0);
+		check("nobody's TNT breaks nothing", blocks(Blocks.COBBLESTONE) == WALL, blocks(Blocks.COBBLESTONE) + " of the wall left");
+	}
+
+	private void spillsAndHits() {
+		wall();
+		fire(Items.WATER_BUCKET, 4, game.player(), 0);
+		check("a bucket spills and drops empty", blocks(Blocks.WATER) > 0 && dropped(Items.BUCKET) == 1 && dropped(Items.WATER_BUCKET) == 0, blocks(Blocks.WATER) + " water, " + dropped(Items.BUCKET) + " buckets");
+		wall();
+		fire(Items.COD_BUCKET, 4, game.player(), 0);
+		check("a fish lands with its water", get(level -> level.getEntitiesOfClass(LivingEntity.class, new AABB(yard).inflate(14), who -> who.getType() == EntityTypes.COD).size()) == 1, "no fish");
+		wall();
+		fire(Items.WATER_BUCKET, 4, null, 0);
+		check("nobody's bucket stays full", blocks(Blocks.WATER) == 0 && dropped(Items.WATER_BUCKET) == 1, "spilled");
+
+		clear();
+		Mob zombie = stand(EntityTypes.HUSK, 6);
+		fire(Items.CARVED_PUMPKIN, 6, game.player(), 0);
+		check("a pumpkin lands on a head", zombie.getItemBySlot(EquipmentSlot.HEAD).is(Items.CARVED_PUMPKIN) && dropped(Items.CARVED_PUMPKIN) == 0, "wearing " + zombie.getItemBySlot(EquipmentSlot.HEAD));
+		clear();
+		Mob cow = stand(EntityTypes.COW, 6);
+		fire(Items.WOOL.white(), 8, game.player(), 0);
+		check("wool shoves and does not hurt", cow.getHealth() == cow.getMaxHealth() && cow.getZ() > yard.getZ() + 6.9, "health " + cow.getHealth() + " at " + (cow.getZ() - yard.getZ()));
+		clear();
+		cow = stand(EntityTypes.COW, 6);
+		fire(Items.STONE, 6, game.player(), 0);
+		check("stone hurts, and drops by whoever it hit", cow.getHealth() < cow.getMaxHealth() && dropped(Items.STONE) == 1, "health " + cow.getHealth());
+		clear();
+		cow = stand(EntityTypes.COW, 6);
+		fire(Items.SNOW_BLOCK, 6, game.player(), 0);
+		check("snow freezes", cow.getTicksFrozen() > 0 && cow.hasEffect(MobEffects.SLOWNESS), "not frozen");
+		fire(Items.MILK_BUCKET, 6, game.player(), 0);
+		check("milk clears what was on them", !cow.hasEffect(MobEffects.SLOWNESS) && dropped(Items.BUCKET) == 1, "still slowed");
+	}
+
+	private void sprays() {
+		clear();
+		Mob front = stand(EntityTypes.COW, 5);
+		Mob behind = stand(EntityTypes.COW, -5);
+		fire(Items.GRAVEL, 8, game.player(), 0);
+		check("gravel sprays what is in front", front.getHealth() < front.getMaxHealth(), "missed");
+		check("and nothing behind", behind.getHealth() == behind.getMaxHealth(), "hit behind");
+	}
+
+	private void spares() {
+		clear();
+		game.command("gamemode survival");
+		game.command("tp @s %d %d %d 0 0".formatted(yard.getX(), yard.getY(), yard.getZ() + 6));
+		game.command("team add crew");
+		game.command("team modify crew friendlyFire false");
+		game.command("team join crew @s");
+		game.waitTicks(5);
+		run(level -> level.getScoreboard().addPlayerToTeam(mate(level).getScoreboardName(), level.getScoreboard().getPlayerTeam("crew")));
+		float before = game.player().getHealth();
+		fireBy(Items.STONE, true);
+		check("a teammate's shot does not hurt", game.player().getHealth() == before, "health " + game.player().getHealth());
+		fire(Items.STONE, 6, null, 0);
+		check("nor one nobody answers for", game.player().getHealth() == before, "health " + game.player().getHealth());
+		game.command("team leave @s");
+		game.command("tp @s %d %d %d 0 0".formatted(yard.getX(), yard.getY(), yard.getZ() + 6));
+		game.waitTicks(3);
+		fireBy(Items.STONE, true);
+		check("a rival's does", game.player().getHealth() < before, "health " + game.player().getHealth());
+		game.command("gamemode creative");
+		game.command("tp @s %d %d %d 0 0".formatted(yard.getX() - 10, yard.getY(), yard.getZ()));
+	}
+
+	private void refuses() {
+		clear();
+		CannonBlockEntity cannon = put();
+		ItemStack named = new ItemStack(Items.STONE);
+		named.set(DataComponents.CUSTOM_NAME, Component.literal("Rocky"));
+		check("a named block stays out", get(level -> !cannon.canPlaceItem(1, named)), "taken");
+		for (Item item : List.of(Items.CHEST, Items.BEDROCK, Items.PLAYER_HEAD, Items.BUCKET, Items.TORCH, Items.OAK_SLAB)) {
+			check(item + " stays out", get(level -> !cannon.canPlaceItem(1, new ItemStack(item))), "taken");
+		}
+		for (Item item : List.of(Items.STONE, Items.GLASS, Items.HONEY_BLOCK, Items.LAVA_BUCKET, Items.MILK_BUCKET, Items.POWDER_SNOW_BUCKET, Items.AXOLOTL_BUCKET)) {
+			check(item + " goes in", get(level -> cannon.canPlaceItem(1, new ItemStack(item))), "refused");
+		}
+	}
+
+	private void works() {
+		clear();
+		CannonBlockEntity cannon = put();
+		run(level -> {
+			level.setBlockAndUpdate(yard.above(), Blocks.HOPPER.defaultBlockState());
+			var hopper = (net.minecraft.world.Container) level.getBlockEntity(yard.above());
+			hopper.setItem(0, new ItemStack(Items.GUNPOWDER, 20));
+			hopper.setItem(1, new ItemStack(Items.STONE, 3));
+		});
+		game.waitTicks(90);
+		check("a hopper packs it and stops when it is full", cannon.powder() == 8 && cannon.load().getCount() == 1, cannon.powder() + " and " + cannon.load());
+		run(level -> level.destroyBlock(yard, false));
+		game.waitTicks(2);
+		check("breaking it gives back what was packed", dropped(Items.GUNPOWDER) == 8 && dropped(Items.STONE) == 1, dropped(Items.GUNPOWDER) + " gunpowder");
+		check("its barrel goes with it", get(level -> level.getEntitiesOfClass(Display.ItemDisplay.class, new AABB(yard).inflate(1)).isEmpty()), "left hanging");
+
+		clear();
+		CannonBlockEntity wired = put();
+		run(level -> {
+			wired.setItem(0, new ItemStack(Items.GUNPOWDER, 6));
+			wired.setItem(1, new ItemStack(Items.STONE));
+			wired.aim(0, -60);
+			Config.get().shotsInTheAir = 1;
+			shoot(level, new ItemStack(Items.DIRT), 8, null, -80);
+			level.setBlockAndUpdate(yard.west(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+		});
+		game.waitTicks(14);
+		check("with the most in the air it holds its fire", wired.powder() == 6, "fired");
+		run(level -> {
+			Config.get().shotsInTheAir = 48;
+			level.setBlockAndUpdate(yard.west(), Blocks.AIR.defaultBlockState());
+		});
+		game.waitTicks(4);
+		run(level -> level.setBlockAndUpdate(yard.west(), Blocks.REDSTONE_BLOCK.defaultBlockState()));
+		game.waitTicks(14);
+		check("redstone fires it", wired.isEmpty(), "still packed");
+	}
+
+	// --- Hands ---
+
+	private void check(String what, boolean held, String otherwise) {
+		if (held) {
+			passed++;
+			System.out.println("PASS cannon: " + what);
+		} else {
+			failed.add(what + " (" + otherwise + ")");
+			System.out.println("FAIL cannon: " + what + ": " + otherwise);
+		}
+	}
+
+	private interface OnLevel {
+		void run(ServerLevel level);
+	}
+
+	private void run(OnLevel what) {
+		game.onServer(server -> what.run(server.overworld()));
+	}
+
+	private <T> T get(Function<ServerLevel, T> what) {
+		List<T> out = new ArrayList<>(1);
+		run(level -> out.add(what.apply(level)));
+		return out.getFirst();
+	}
+
+	private <T> T cannon(BlockPos at, Function<CannonBlockEntity, T> what) {
+		return get(level -> what.apply((CannonBlockEntity) level.getBlockEntity(at)));
+	}
+
+	private void hold(ItemStack stack) {
+		run(level -> game.player().setItemSlot(EquipmentSlot.MAINHAND, stack));
+		game.waitTicks(3);
+	}
+
+	private ItemStack held() {
+		return get(level -> game.player().getMainHandItem().copy());
+	}
+
+	private void use() {
+		game.context().getInput().pressKey(options -> options.keyUse);
+		game.waitTicks(6);
+	}
+
+	private void look(float yaw, float pitch) {
+		game.context().runOnClient(client -> {
+			client.player.setYRot(yaw);
+			client.player.setXRot(pitch);
+		});
+	}
+
+	private static final int WALL = 7 * 5;
+
+	/** An empty yard on a stone floor, nothing alive or lying in it. */
+	private void clear() {
+		run(level -> {
+			for (BlockPos pos : BlockPos.betweenClosed(yard.offset(-8, 0, -8), yard.offset(8, 8, 14))) level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+			for (BlockPos pos : BlockPos.betweenClosed(yard.offset(-8, -1, -8), yard.offset(8, -1, 14))) level.setBlock(pos, Blocks.SMOOTH_STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+			for (Entity entity : level.getEntitiesOfClass(Entity.class, new AABB(yard).inflate(60), each -> !(each instanceof ServerPlayer))) entity.discard();
+		});
+		game.waitTicks(2);
+	}
+
+	/** The same with a wall seven wide and five high, eight blocks south. */
+	private void wall() {
+		clear();
+		run(level -> BlockPos.betweenClosed(yard.offset(-3, 0, 8), yard.offset(3, 4, 8)).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.COBBLESTONE.defaultBlockState())));
+	}
+
+	private CannonBlockEntity put() {
+		return get(level -> {
+			level.setBlockAndUpdate(yard, BlockCannon.CANNON.defaultBlockState().setValue(CannonBlock.FACING, Direction.SOUTH));
+			return (CannonBlockEntity) level.getBlockEntity(yard);
+		});
+	}
+
+	private Mob stand(EntityType<? extends Mob> type, int south) {
+		return get(level -> {
+			Mob mob = type.create(level, EntitySpawnReason.COMMAND);
+			mob.setNoAi(false);
+			mob.setSpeed(0);
+			mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0);
+			mob.setPos(yard.getX() + 0.5, yard.getY(), yard.getZ() + south + 0.5);
+			level.addFreshEntity(mob);
+			return mob;
+		});
+	}
+
+	private static ServerPlayer mate(ServerLevel level) {
+		return FakePlayer.get(level);
+	}
+
+	private void shoot(ServerLevel level, ItemStack load, int powder, Entity by, float pitch) {
+		if (!Shots.fire(level, by, load, powder, Vec3.atBottomCenterOf(yard).add(0, 0.8125, 0), 0, pitch)) throw new AssertionError("nothing was fired");
+	}
+
+	private void fire(Item load, int powder, Entity by, float pitch) {
+		run(level -> shoot(level, new ItemStack(load), powder, by, pitch));
+		game.waitTicks(20);
+	}
+
+	private void fireBy(Item load, boolean mate) {
+		run(level -> shoot(level, new ItemStack(load), 6, mate(level), 0));
+		game.waitTicks(20);
+	}
+
+	private int blocks(Block block) {
+		return get(level -> {
+			int found = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(yard.offset(-8, 0, -8), yard.offset(8, 8, 14))) if (level.getBlockState(pos).is(block)) found++;
+			return found;
+		});
+	}
+
+	private int dropped(Item item) {
+		return get(level -> level.getEntitiesOfClass(ItemEntity.class, new AABB(yard).inflate(14), each -> each.getItem().is(item)).stream().mapToInt(each -> each.getItem().getCount()).sum());
+	}
+}

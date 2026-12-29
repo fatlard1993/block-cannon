@@ -1,0 +1,77 @@
+# Block Cannon
+
+A cannon you pack with gunpowder and load with almost any block, then aim every way and fire. What you load decides what it does.
+
+## The cannon
+
+Five iron ingots, a flint and steel and three planks of any wood:
+
+```
+iron    iron             iron
+iron    flint and steel  iron
+planks  planks           planks
+```
+
+The mount stays where you put it. The barrel turns all the way round, and straight up or down.
+
+| To | Do this |
+|----|---------|
+| Pack it | Click it with gunpowder, one for each click, up to 8. More flies further and hits harder |
+| Load it | Click it with a whole block or a full bucket |
+| Aim it | Click it with anything else, or an empty hand, to take hold. The barrel follows where you look |
+| Fire it | Punch, once you have hold of it. The fuse burns for half a second |
+| Let go | Sneak, or walk away |
+| Empty it | Sneak and click it with an empty hand |
+
+One gunpowder lobs a block about 14 blocks. Eight throw it well over 100.
+
+Flint and steel on a cannon nobody is holding fires it the way it points, and so does redstone. Hoppers and droppers pack and load it, and a comparator reads what is in it.
+
+## What each load does
+
+| Load | What happens |
+|------|--------------|
+| Any whole block | Hits by how hard the block is, then stands where it landed |
+| Iron, gold, copper, netherite, obsidian | The hardest hit. Cracks a small hole, and drops for you to fetch |
+| TNT | Blows up where it lands |
+| Slime | Bounces three times and knocks whoever it hits flying |
+| Honey | Whoever is near where it lands can hardly walk |
+| Ice, snow | Freezes and slows whoever is near, and puts out fires |
+| Magma, netherrack | Sets fire to where it lands |
+| Gravel | Bursts from the barrel at everything close in front |
+| Sand, soul sand | The same, softer, and blinds them |
+| Wool, hay, leaves, moss | A big push that does not hurt |
+| Glowstone and other lamps | Everyone near glows, and can be seen through walls |
+| Carved pumpkin | Lands on the head it hits |
+| Water, or fish in water | Spills where it lands, puts out fires, and the fish swim off |
+| Lava, powder snow | Spills where it lands |
+| Milk | Takes every potion effect off whoever is near |
+
+Buckets drop empty where they land. A block that cannot stand where it hit drops there instead. TNT, ice, snow, magma, netherrack, gravel and sand are used up.
+
+A block with something of its own stays out: one with a name, or with things in it. So do blocks that cannot be mined.
+
+[Adding your own loads](docs/adding-loads.md) takes one small file in a data pack or a mod.
+
+## For server owners
+
+A shot can do what its gunner could do by hand, and nothing more. A block is placed as if they placed it, a bucket emptied as if they emptied it, and a blast is theirs, so land and builds that are protected from them are protected from their cannon. Players on one team with friendly fire off cannot hurt each other with one. A shot whose gunner has left the game breaks and places nothing and hurts no player.
+
+Two settings are on the mod's page of the mod menu, and in `config/block-cannon-justfatlard.json`:
+
+- **Shots change blocks**: off, what is fired drops where it lands, and nothing is broken, burned or placed
+- **Shots in the air**: how many may fly at once on the whole server, 48 to begin with
+
+With the `tnt_explodes` game rule off, nothing a cannon fires explodes.
+
+### Pandorical
+
+Block Cannon goes on the server only, with [Fabric API](https://modrinth.com/mod/fabric-api) beside it, and **[Pandorical](https://github.com/fatlard1993/pandorical) is required there and on every player's client**: the cannon is a new block, and a client without Pandorical has no entry for it.
+
+### Development
+
+Installing and testing are in [DEVELOPMENT.md](DEVELOPMENT.md).
+
+### License
+
+MIT, see [LICENSE](LICENSE).

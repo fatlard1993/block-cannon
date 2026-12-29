@@ -1,0 +1,15 @@
+{
+	"block.block-cannon-justfatlard.block_cannon": "Block Cannon",
+	"entity.block-cannon-justfatlard.shot": "Cannon Shot",
+	"block-cannon.hold": "Look to aim, punch to fire, sneak to let go",
+	"block-cannon.taken": "%s is at this cannon",
+	"block-cannon.powder": "Gunpowder %s of %s",
+	"block-cannon.packed": "%s, %s",
+	"block-cannon.needs_powder": "Needs gunpowder",
+	"block-cannon.needs_load": "Needs a block or a full bucket",
+	"block-cannon.wait": "Not ready yet",
+	"block-cannon.keepsake": "This one holds something of its own, so it stays out of the cannon",
+	"death.attack.block-cannon.shot": "%1$s was hit by a flying block",
+	"death.attack.block-cannon.shot.player": "%1$s was shot with a cannon by %2$s",
+	"death.attack.block-cannon.shot.item": "%1$s was shot with a cannon by %2$s"
+}

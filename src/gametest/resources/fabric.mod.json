@@ -1,0 +1,19 @@
+{
+	"schemaVersion": 1,
+	"id": "block-cannon-gametest",
+	"version": "1.0.0",
+	"name": "Block Cannon tests",
+	"description": "Packs, loads, aims and fires a cannon, and looks at what each load did.",
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"justfatlard.block_cannon.gametest.CannonTest",
+			"justfatlard.block_cannon.gametest.Showcase"
+		]
+	},
+	"depends": {
+		"block-cannon-justfatlard": "*",
+		"fabric-client-gametest-api-v1": "*"
+	}
+}

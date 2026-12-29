@@ -1,0 +1,11 @@
+{
+	"loads": [
+		"minecraft:milk_bucket"
+	],
+	"damage": 0,
+	"shove": 0,
+	"burst": {
+		"radius": 4,
+		"cure": true
+	}
+}

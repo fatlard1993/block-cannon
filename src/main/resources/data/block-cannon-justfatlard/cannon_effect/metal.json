@@ -1,0 +1,25 @@
+{
+	"loads": [
+		"minecraft:iron_block",
+		"minecraft:gold_block",
+		"minecraft:netherite_block",
+		"minecraft:raw_iron_block",
+		"minecraft:raw_gold_block",
+		"minecraft:raw_copper_block",
+		"minecraft:copper_block",
+		"minecraft:exposed_copper",
+		"minecraft:weathered_copper",
+		"minecraft:oxidized_copper",
+		"minecraft:obsidian",
+		"minecraft:crying_obsidian"
+	],
+	"speed": 0.9,
+	"damage": 12,
+	"shove": 0.8,
+	"blast": {
+		"radius": 0.8,
+		"per_powder": 0.15,
+		"hurts": false
+	},
+	"lands": "dropped"
+}

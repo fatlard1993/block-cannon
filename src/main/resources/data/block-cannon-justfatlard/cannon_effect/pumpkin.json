@@ -1,0 +1,7 @@
+{
+	"loads": [
+		"minecraft:carved_pumpkin"
+	],
+	"damage": 1,
+	"wear": true
+}

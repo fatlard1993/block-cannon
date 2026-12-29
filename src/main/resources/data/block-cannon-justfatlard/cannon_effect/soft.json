@@ -1,0 +1,12 @@
+{
+	"loads": [
+		"#minecraft:wool",
+		"minecraft:hay_block",
+		"#minecraft:leaves",
+		"minecraft:moss_block",
+		"minecraft:pale_moss_block"
+	],
+	"speed": 0.8,
+	"damage": 0,
+	"shove": 1.6
+}

@@ -1,0 +1,11 @@
+{
+	"loads": [
+		"minecraft:powder_snow_bucket"
+	],
+	"damage": 1,
+	"burst": {
+		"radius": 3,
+		"freeze": 5,
+		"douse": true
+	}
+}

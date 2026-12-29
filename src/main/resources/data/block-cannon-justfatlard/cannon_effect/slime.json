@@ -1,0 +1,8 @@
+{
+	"loads": [
+		"minecraft:slime_block"
+	],
+	"damage": 1,
+	"shove": 2.5,
+	"bounces": 3
+}
