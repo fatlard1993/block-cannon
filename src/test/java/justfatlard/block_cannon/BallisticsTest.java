@@ -50,6 +50,21 @@ class BallisticsTest {
 	}
 
 	@Test
+	void anAimedShotGoesThroughWhatItWasAimedAt() {
+		double speed = Ballistics.speed(4);
+		for (double[] mark : new double[][] {{8, 0}, {20, -3}, {32, 1}, {30, 6}}) {
+			double pitch = Ballistics.aim(speed, mark[0], mark[1]);
+			assertEquals(mark[1], Ballistics.height(speed, pitch, mark[0]), 0.01, "aimed at " + mark[0] + " across");
+		}
+		assertTrue(Ballistics.aim(speed, 20, 0) > -20, "a lob, where a flat shot would do");
+	}
+
+	@Test
+	void whatIsOutOfReachHasNoAim() {
+		assertTrue(Double.isNaN(Ballistics.aim(Ballistics.speed(1), 60, 0)));
+	}
+
+	@Test
 	void aShotSetsOutFromTheEdgeOfItsOwnBlock() {
 		assertEquals(0.5, Ballistics.exit(0.5, 0.8125, 0.5, Ballistics.direction(0, 0)), 1.0E-9);
 		assertEquals(0.1875, Ballistics.exit(0.5, 0.8125, 0.5, Ballistics.direction(0, -90)), 1.0E-9);

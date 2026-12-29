@@ -192,9 +192,10 @@ final class Landing {
 
 	/** Who a shot may touch, and in whose name. */
 	record Harm(ServerLevel level, @Nullable Entity shot, @Nullable Entity by) {
-		/** No player their gunner could not hurt by hand, and none at all where nobody answers for the shot. */
+		/** None of a mob's own side, no player their gunner could not hurt by hand, and none at all where nobody answers for the shot. */
 		boolean may(Entity target) {
 			if (!target.isAlive() || target.isSpectator()) return false;
+			if (by instanceof Mob && by.isAlliedTo(target)) return false;
 			if (!(target instanceof ServerPlayer player)) return true;
 			if (player.isCreative()) return false;
 			return by instanceof ServerPlayer gunner ? gunner == player || player.canHarmPlayer(gunner) : by != null;

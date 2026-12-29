@@ -52,6 +52,44 @@ public final class Ballistics {
 		return x;
 	}
 
+	/** How high a shot is, against where it left, once it has gone this far across. */
+	public static double height(double speed, double pitch, double across) {
+		double along = speed * Math.cos(Math.toRadians(pitch));
+		double up = -speed * Math.sin(Math.toRadians(pitch));
+		double x = 0;
+		double y = 0;
+		while (along > 1.0E-3) {
+			up = (up - GRAVITY) * DRAG;
+			along *= DRAG;
+			if (x + along >= across) return y + up * (across - x) / along;
+			x += along;
+			y += up;
+		}
+		return Double.NEGATIVE_INFINITY;
+	}
+
+	/**
+	 * The flattest pitch, in degrees, that drops a shot on something this far across and this far up.
+	 * Not a number where the charge cannot reach it.
+	 */
+	public static double aim(double speed, double across, double up) {
+		double low = 89;
+		for (double pitch = 88; pitch >= -60; pitch--) {
+			if (height(speed, pitch, across) < up) {
+				low = pitch;
+				continue;
+			}
+			double high = pitch;
+			for (int halving = 0; halving < 20; halving++) {
+				double middle = (low + high) / 2;
+				if (height(speed, middle, across) < up) low = middle;
+				else high = middle;
+			}
+			return high;
+		}
+		return Double.NaN;
+	}
+
 	/** Brings an angle round towards another the short way, by no more than a step: a barrel has weight. */
 	public static float turn(float from, float to, float step) {
 		float gap = wrap(to - from);

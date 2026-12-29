@@ -56,6 +56,7 @@ public final class CannonBlockEntity extends BlockEntity implements WorldlyConta
 	private @Nullable UUID answers;
 
 	private @Nullable ServerPlayer gunner;
+	private @Nullable Entity lighter;
 	private int fuse;
 	private long readyAt;
 	private final Barrel barrel = new Barrel();
@@ -147,11 +148,17 @@ public final class CannonBlockEntity extends BlockEntity implements WorldlyConta
 		}
 	}
 
-	/** Lights the fuse, whoever or whatever asks. Whether it took. */
+	/** Lights the fuse for nobody new: the shot is whoever's it was. Whether it took. */
 	public boolean light() {
+		return light(null);
+	}
+
+	/** Lights the fuse in somebody's name, a mob's as well as a player's. Whether it took. */
+	public boolean light(@Nullable Entity by) {
 		if (!(level instanceof ServerLevel server) || fuse > 0 || server.getGameTime() < readyAt) return false;
 		if (powder() == 0 || load().isEmpty() || !Shots.room()) return false;
 		fuse = FUSE_TICKS;
+		lighter = by;
 		sound(SoundEvents.TNT_PRIMED, 0.7F, 1.4F);
 		Crew.wake(this);
 		return true;
@@ -163,6 +170,18 @@ public final class CannonBlockEntity extends BlockEntity implements WorldlyConta
 		this.pitch = Math.clamp(pitch, -90F, 90F);
 		setChanged();
 		Crew.wake(this);
+	}
+
+	/** Turns it that way no faster than a gunner could, one tick of it. Whether it points there yet. */
+	public boolean swing(float worldYaw, float pitch) {
+		float to = Ballistics.wrap(worldYaw - heading());
+		aim(Ballistics.wrap(Ballistics.turn(yaw, to, SWING) + heading()), Ballistics.turn(this.pitch, pitch, SWING));
+		return Math.abs(Ballistics.wrap(yaw - to)) < 0.5F && Math.abs(this.pitch - pitch) < 0.5F;
+	}
+
+	/** Whether a player has hold of it. */
+	public boolean held() {
+		return gunner != null;
 	}
 
 	public float worldYaw() {
@@ -179,13 +198,14 @@ public final class CannonBlockEntity extends BlockEntity implements WorldlyConta
 	}
 
 	/** Where the barrel turns, in the world. */
-	Vec3 pivot() {
+	public Vec3 pivot() {
 		return Vec3.atBottomCenterOf(worldPosition).add(0, PIVOT, 0);
 	}
 
 	/** Who answers for a shot: whoever is at it, or whoever last was while they are here to answer. Null for nobody. */
 	private @Nullable Entity answering(ServerLevel level) {
 		if (gunner != null) return gunner;
+		if (lighter != null) return lighter;
 		return answers != null && level.getPlayerByUUID(answers) instanceof ServerPlayer player ? player : null;
 	}
 

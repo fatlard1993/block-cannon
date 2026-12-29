@@ -8,14 +8,14 @@ Install server-side alongside its declared dependencies (see `fabric.mod.json`);
 
 ## Firing from another mod
 
-`Shots.fire` is the one way anything is fired. A cannon in the world can also be used as it stands: `CannonBlockEntity` is a container (slot 0 gunpowder, slot 1 the load) with `aim(yaw, pitch)` and `light()`.
+`Shots.fire` is the one way anything is fired. A cannon in the world can also be used as it stands: `CannonBlockEntity` is a container (slot 0 gunpowder, slot 1 the load) with `aim(yaw, pitch)` to point it at once, `swing(yaw, pitch)` to turn it a tick at a time, and `light(by)` to fire it in somebody's name. `Ballistics.aim` works out the pitch that reaches a mark.
 
 Whose shot it is decides what it may do:
 
 | Fired by | Hurts players | Changes blocks |
 |----------|---------------|----------------|
 | A player | Those they could hurt by hand | What they could change by hand |
-| A mob | Yes | Only by a blast, and only with `mob_griefing` on |
+| A mob | Yes, and never its own side | Only by a blast, and only with `mob_griefing` on |
 | Nobody | No | No |
 
 ## Tests
