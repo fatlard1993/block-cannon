@@ -161,16 +161,19 @@ final class AboardShip {
 		for (var load : List.of(Items.STONE, Items.IRON_BLOCK, Items.LAVA_BUCKET, Items.MAGMA_BLOCK)) {
 			run(level -> {
 				level.getEntitiesOfClass(ItemEntity.class, around(40)).forEach(Entity::discard);
+				game.player().getInventory().clearContent();
 				Vec3 at = deck(new Vec3(-1.5, 6, 3.5));
 				// From straight above her deck, by somebody who may build.
 				Shots.fire(level, game.player(), new ItemStack(load), 1, at, 0, 90);
 			});
 			game.waitTicks(30);
-			boolean kept = get(level -> level.getEntitiesOfClass(ItemEntity.class, around(40)).stream().anyMatch(item -> item.getItem().is(load)));
+			// Her gunner stands on the same small deck, near enough to pick it up.
+			int lying = get(level -> level.getEntitiesOfClass(ItemEntity.class, around(40), item -> item.getItem().is(load)).stream().mapToInt(item -> item.getItem().getCount()).sum());
+			int taken = get(level -> game.player().getInventory().countItem(load));
 			boolean spent = load == Items.MAGMA_BLOCK;
 			boolean whole = get(level -> ship.getBlockCount() == blocks && ship.fire().alight() == 0);
 			check(load + " does a ship at sea no harm", whole, "hurt");
-			if (!spent) check(load + " is dropped there", kept, "gone");
+			if (!spent) check(load + " is dropped there", lying + taken == 1, lying + " lying there, " + taken + " picked up");
 		}
 	}
 
