@@ -34,6 +34,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Display;
@@ -62,6 +63,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.structures.ShipwreckPieces;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -660,13 +662,42 @@ public final class CannonTest implements FabricClientGameTest {
 			context.waitTicks(20);
 			int before = world.getServer().computeOnServer(server -> parts(server.overworld(), at.getFirst()));
 			check("a cannon is drawn before its world is closed", before == 2, before + " parts");
+			world.getServer().runOnServer(server -> Shots.fire(server.overworld(), server.getPlayerList().getPlayers().getFirst(),
+				new ItemStack(Items.STONE_BRICKS), 8, Vec3.atBottomCenterOf(at.getFirst().offset(0, 0, 6)), 0, -90));
+			context.waitTicks(10);
+			check("a shot is in the air when its world is closed", world.getServer().computeOnServer(server -> flying(server.overworld()).size()) == 1, "none, or more than one");
 		}
 		try (TestSingleplayerContext world = save.open()) {
-			context.waitTicks(60);
+			context.waitTicks(20);
+			String shot = world.getServer().computeOnServer(server -> flying(server.overworld()).stream()
+				.map(each -> each.getItem() + " on " + powder(each) + " powder, drawn " + each.getPassengers().size()).toList().toString());
+			check("the shot is in the air when it is opened again", shot.equals("[" + new ItemStack(Items.STONE_BRICKS) + " on 8 powder, drawn 1]"), shot);
+			for (int tries = 0; tries < 60 && world.getServer().computeOnServer(server -> !flying(server.overworld()).isEmpty()); tries++) context.waitTicks(10);
+			String landed = world.getServer().computeOnServer(server -> landed(server.overworld(), at.getFirst().offset(0, 0, 6)));
+			check("and builds its one block where it comes down", landed.equals("1 placed, 0 dropped"), landed);
+			context.waitTicks(40);
 			boolean stands = world.getServer().computeOnServer(server -> server.overworld().getBlockEntity(at.getFirst()) instanceof CannonBlockEntity);
 			int after = world.getServer().computeOnServer(server -> parts(server.overworld(), at.getFirst()));
 			check("a cannon in a world opened again has one barrel", stands && after == 2, stands ? after + " parts" : "no cannon there");
 		}
+	}
+
+	private static List<CannonShot> flying(ServerLevel level) {
+		List<CannonShot> found = new ArrayList<>();
+		for (Entity each : level.getAllEntities()) if (each instanceof CannonShot shot) found.add(shot);
+		return found;
+	}
+
+	private static int powder(CannonShot shot) {
+		TagValueOutput saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, shot.registryAccess());
+		shot.saveWithoutId(saved);
+		return saved.buildResult().getIntOr("powder", 0);
+	}
+
+	private static String landed(ServerLevel level, BlockPos under) {
+		long placed = BlockPos.betweenClosedStream(under.offset(-4, -6, -4), under.offset(4, 6, 4)).filter(pos -> level.getBlockState(pos).is(Blocks.STONE_BRICKS)).count();
+		int dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(under).inflate(30), each -> each.getItem().is(Items.STONE_BRICKS)).stream().mapToInt(each -> each.getItem().getCount()).sum();
+		return placed + " placed, " + dropped + " dropped";
 	}
 
 	private static int parts(ServerLevel level, BlockPos at) {
