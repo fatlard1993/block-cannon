@@ -14,6 +14,7 @@ import justfatlard.block_cannon.Land;
 import justfatlard.block_cannon.Shots;
 import justfatlard.block_cannon.Wrecks;
 import justfatlard.pandorical.gametest.Smoke;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -89,6 +90,7 @@ public final class CannonTest implements FabricClientGameTest {
 			spillsAndHits();
 			lightsAndDouses();
 			leavesStandsAlone();
+			leavesTheGuardedAlone();
 			sprays();
 			spares();
 			defends();
@@ -208,6 +210,38 @@ public final class CannonTest implements FabricClientGameTest {
 		fire(Items.WOOL.white(), 8, Hands.player(game), 0);
 		double moved = shown.position().distanceTo(new Vec3(yard.getX() + 0.5, yard.getY(), yard.getZ() + 6.5));
 		check("nor shoved", shown.isAlive() && moved < 0.1, moved + " blocks");
+	}
+
+	/** One that another mod lets nobody hurt, as glue does. */
+	private void leavesTheGuardedAlone() {
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((who, source, amount) -> !who.entityTags().contains(GUARDED));
+		Mob wool = guarded(Items.WOOL.white());
+		check("what refuses a blow is not pushed", strayed(wool) < 0.1, strayed(wool) + " blocks");
+		Mob stone = guarded(Items.STONE);
+		check("nor by a blow that would hurt", strayed(stone) < 0.1 && stone.getHealth() == stone.getMaxHealth(), strayed(stone) + " blocks, health " + stone.getHealth());
+		Mob snow = guarded(Items.SNOW_BLOCK);
+		check("nor frozen", snow.getTicksFrozen() == 0 && !snow.hasEffect(MobEffects.SLOWNESS), snow.getTicksFrozen() + " ticks");
+		// With no fire set on the ground, which is nobody's shot by the time it burns.
+		Config.get().shotsChangeBlocks = false;
+		Mob magma = guarded(Items.MAGMA_BLOCK);
+		check("nor set alight", !magma.isOnFire(), "burning");
+		Mob tnt = guarded(Items.TNT);
+		check("nor blown about", strayed(tnt) < 0.1 && tnt.getHealth() == tnt.getMaxHealth(), strayed(tnt) + " blocks, health " + tnt.getHealth());
+		Config.get().shotsChangeBlocks = true;
+		Mob pumpkin = guarded(Items.CARVED_PUMPKIN);
+		check("nor dressed", pumpkin.getItemBySlot(EquipmentSlot.HEAD).isEmpty() && dropped(Items.CARVED_PUMPKIN) == 1, "wearing " + pumpkin.getItemBySlot(EquipmentSlot.HEAD));
+	}
+
+	private Mob guarded(Item load) {
+		clear();
+		Mob husk = stand(EntityTypes.HUSK, 6);
+		run(level -> husk.addTag(GUARDED));
+		fire(load, 6, Hands.player(game), 0);
+		return husk;
+	}
+
+	private double strayed(Mob husk) {
+		return husk.position().distanceTo(new Vec3(yard.getX() + 0.5, yard.getY(), yard.getZ() + 6.5));
 	}
 
 	private void spillsAndHits() {
@@ -644,6 +678,7 @@ public final class CannonTest implements FabricClientGameTest {
 		});
 	}
 
+	private static final String GUARDED = "guarded";
 	private static final int WALL = 7 * 5;
 
 	/** An empty yard on a stone floor, nothing alive or lying in it. */

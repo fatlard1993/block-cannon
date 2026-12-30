@@ -3,6 +3,7 @@ package justfatlard.block_cannon;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Predicate;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -79,16 +80,16 @@ final class Landing {
 		if (hit instanceof EntityHitResult struck) {
 			Entity target = struck.getEntity();
 			if (harm.may(target)) {
-				boolean hurt = harm.hurt(target, effect.damage(Loads.hardness(load), shot.powder()));
+				harm.hurt(target, effect.damage(Loads.hardness(load), shot.powder()));
 				if (target instanceof LivingEntity living) {
 					harm.shove(living, way, effect.shove() * Ballistics.force(shot.powder()) * 1.5);
-					worn = effect.wear() && hurt && wear(living, load);
+					worn = effect.wear() && harm.moves(living) && wear(living, load);
 				}
 			}
 		}
 		thud(level, at, load);
 		effect.burst().ifPresent(burst -> burst(level, shot, harm, burst, at));
-		boolean blew = effect.blast().isPresent() && blast(level, shot, by, effect.blast().get(), before(level, hit));
+		boolean blew = effect.blast().isPresent() && blast(level, shot, harm, effect.blast().get(), before(level, hit));
 
 		if (worn) return;
 		// TNT that the world's rules keep from going off is still somebody's TNT.
@@ -153,11 +154,11 @@ final class Landing {
 	}
 
 	/** Whether it went off. */
-	private static boolean blast(ServerLevel level, CannonShot shot, @Nullable Entity by, Effect.Blast blast, Vec3 at) {
+	private static boolean blast(ServerLevel level, CannonShot shot, Harm harm, Effect.Blast blast, Vec3 at) {
+		Entity by = harm.by();
 		if (!level.getGameRules().get(GameRules.TNT_EXPLODES)) return false;
 		boolean changes = by instanceof ServerPlayer gunner ? mayChange(gunner)
 			: by instanceof Mob && Config.get().shotsChangeBlocks && level.getGameRules().get(GameRules.MOB_GRIEFING);
-		Harm harm = new Harm(level, shot, by);
 		level.explode(shot, null, harm.blast(blast.hurts(), pos -> shot.mayInteract(level, pos) && shot.mayInteract(level, pos.below())), at.x, at.y, at.z, (float) blast.radius(shot.powder()),
 			blast.fire() && changes, blast.breaks() && changes ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE);
 		return true;
@@ -211,7 +212,11 @@ final class Landing {
 	}
 
 	/** Who a shot may touch, and in whose name. */
-	record Harm(ServerLevel level, @Nullable Entity shot, @Nullable Entity by) {
+	record Harm(ServerLevel level, @Nullable Entity shot, @Nullable Entity by, Map<LivingEntity, Boolean> asked) {
+		Harm(ServerLevel level, @Nullable Entity shot, @Nullable Entity by) {
+			this(level, shot, by, new HashMap<>());
+		}
+
 		/** None of a mob's own side, no player their gunner could not hurt by hand, and none at all where nobody answers for the shot. */
 		boolean may(Entity target) {
 			if (!target.isAlive() || target.isSpectator()) return false;
@@ -228,19 +233,33 @@ final class Landing {
 			return new DamageSource(type, shot != null ? shot : by, by);
 		}
 
-		/** Whether it took the blow. */
-		boolean hurt(Entity target, double damage) {
-			return damage > 0 && target.hurtServer(level, source(), (float) damage);
+		/**
+		 * Whether whoever guards it would let a blow of this shot's through. Asked once for each, and before anything is
+		 * done to it: wool and honey deal no blow of their own, so nobody would hear of them otherwise.
+		 */
+		private boolean takes(LivingEntity target) {
+			return asked.computeIfAbsent(target, who -> !who.isInvulnerableTo(level, source())
+				&& ServerLivingEntityEvents.ALLOW_DAMAGE.invoker().allowDamage(who, source(), 1));
+		}
+
+		/** Whether it is pushed, chilled, lit or dressed: an armor stand shows what somebody put on it, where they put it. */
+		boolean moves(LivingEntity target) {
+			return !(target instanceof ArmorStand) && takes(target);
+		}
+
+		void hurt(Entity target, double damage) {
+			if (damage > 0 && (!(target instanceof LivingEntity living) || takes(living))) target.hurtServer(level, source(), (float) damage);
 		}
 
 		void shove(LivingEntity target, Vec3 way, double strength) {
-			if (strength <= 0 || target instanceof ArmorStand) return;
+			if (strength <= 0 || !moves(target)) return;
 			double held = 1 - target.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE);
 			target.push(way.x * strength * held, (0.2 + Math.max(0, way.y)) * strength * held, way.z * strength * held);
 			target.syncVelocity = true;
 		}
 
 		void burst(LivingEntity target, Effect.Burst burst) {
+			if (!moves(target)) return;
 			if (burst.freeze() > 0 && target.canFreeze()) {
 				target.setTicksFrozen(Math.max(target.getTicksFrozen(), target.getTicksRequiredToFreeze() + (int) (burst.freeze() * 40)));
 			}
@@ -255,22 +274,22 @@ final class Landing {
 
 		/** The same rule for a blast, which would push a player it may not hurt, and sets its fires without asking anybody. */
 		ExplosionDamageCalculator blast(boolean hurts, Predicate<BlockPos> mayLight) {
-			Map<BlockPos, Boolean> asked = new HashMap<>();
+			Map<BlockPos, Boolean> lit = new HashMap<>();
 			return new ExplosionDamageCalculator() {
 				/** Air is only ever found by a blast to be set alight, and many times over. */
 				@Override
 				public boolean shouldBlockExplode(Explosion explosion, BlockGetter blocks, BlockPos pos, BlockState state, float power) {
-					return !state.isAir() || asked.computeIfAbsent(pos.immutable(), mayLight::test);
+					return !state.isAir() || lit.computeIfAbsent(pos.immutable(), mayLight::test);
 				}
 
 				@Override
 				public boolean shouldDamageEntity(Explosion explosion, Entity entity) {
-					return hurts && (!(entity instanceof LivingEntity) || may(entity));
+					return hurts && (!(entity instanceof LivingEntity living) || may(living) && takes(living));
 				}
 
 				@Override
 				public float getKnockbackMultiplier(Entity entity) {
-					return entity instanceof ArmorStand || entity instanceof LivingEntity && !may(entity) ? 0 : 1;
+					return entity instanceof LivingEntity living && !(may(living) && moves(living)) ? 0 : 1;
 				}
 			};
 		}
