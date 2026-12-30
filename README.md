@@ -2,6 +2,8 @@
 
 A cannon you pack with gunpowder and load with almost any block, then aim every way and fire. What you load decides what it does.
 
+![Four cannons on a lawn, on mounts of spruce, cherry, warped and dark oak planks, their iron barrels pointing level, up at a slant, nearly straight up and a little down](screenshots/cannons.jpg)
+
 ## The cannon
 
 Five iron ingots, a flint and steel and three planks of one wood. Its mount is made of those planks, and there is one for every wood:
@@ -13,6 +15,8 @@ planks  planks           planks
 ```
 
 With [Smithing Templates](https://github.com/fatlard1993/smithing-templates) installed, a cannon takes any armor trim at the smithing table. The barrel wears it, and keeps it when you mine the cannon and set it down again.
+
+![Thirteen cannons in rows, one on each wood's planks, their barrels trimmed in gold, diamond, copper, emerald, redstone and other metals](screenshots/trimmed.jpg)
 
 The mount stays where you put it. The barrel turns all the way round, and straight up or down.
 
@@ -29,6 +33,8 @@ One gunpowder lobs a block about 14 blocks. Eight throw it well over 100.
 
 Flint and steel on a cannon nobody is holding fires it the way it points, and so does redstone. Hoppers and droppers pack and load it, and a comparator reads what is in it.
 
+A shot fired that way belongs to whoever last set the cannon down or clicked it, as long as they are in the same dimension. With nobody to answer for it, it places and breaks nothing and hurts no player: a block just drops where it lands. So a redstone cannon left running builds nothing once its owner has gone.
+
 ## Where to find one
 
 Some shipwrecks have a cannon or two at the gaps in their rails, now and then still packed. That is in land made after the mod is installed: a wreck already in your world stays as it is.
@@ -37,7 +43,7 @@ Some shipwrecks have a cannon or two at the gaps in their rails, now and then st
 
 With [Big Boats](https://github.com/fatlard1993/big-boats) 1.9.0 or newer, a cannon built into a ship works while she sails. Pack it, load it, take hold and fire as you would ashore. The barrel turns with her, and what is packed, the aim and the trim all come through docking.
 
-Your own ship's sides do not stop your shot on its way out. A shot that comes down on a ship under way hurts whoever it hits, but breaks, burns and builds nothing on her: the load drops on her deck.
+Your own ship's sides do not stop your shot on its way out. A shot that comes down on a ship under way hurts whoever it hits, but breaks, burns and builds nothing on her. A block or a full bucket drops on her deck instead. TNT still goes off and hurts whoever is near, and it and the other loads that are used up ashore are used up here too.
 
 ## What each load does
 
@@ -67,7 +73,7 @@ A block with something of its own stays out: one with a name, or with things in 
 
 ## For server owners
 
-A shot can do what its gunner could do by hand, and nothing more. A block is placed as if they placed it, a bucket emptied as if they emptied it, and a blast is theirs, so land and builds that are protected from them are protected from their cannon. Players on one team with friendly fire off cannot hurt each other with one. A shot whose gunner has left the game breaks and places nothing and hurts no player.
+A shot can do what its gunner could do by hand, and nothing more. A block is placed as if they placed it, a bucket emptied as if they emptied it, and a blast is theirs, so land and builds that are protected from them are protected from their cannon. Players on one team with friendly fire off cannot hurt each other with one. A shot whose gunner has left the game, or is in another dimension, breaks and places nothing and hurts no player.
 
 Three settings are on the mod's page of the mod menu, and in `config/block-cannon-justfatlard.json`:
 
