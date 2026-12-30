@@ -141,11 +141,14 @@ final class AboardShip {
 		// Out through the wall she has right in front of the muzzle, at a pig beyond it.
 		LivingEntity pig = get(level -> target(level, deck(new Vec3(8.5, 0.3, 3.5))));
 		game.context().getInput().pressKey(options -> options.keyAttack);
-		game.waitTicks(13);
-		List<CannonShot> flying = get(level -> List.copyOf(level.getEntitiesOfClass(CannonShot.class, around(40))));
+		List<CannonShot> flying = List.of();
+		for (int tick = 0; tick < 20 && flying.isEmpty(); tick++) {
+			game.waitTicks(1);
+			flying = get(level -> List.copyOf(level.getEntitiesOfClass(CannonShot.class, around(40))));
+		}
 		game.waitTicks(20);
 		check("a punch fires it at sea", get(level -> cannon().isEmpty()), "still packed");
-		check("the shot is its gunner's", flying.isEmpty() || flying.getFirst().getOwner() == Hands.player(game), "somebody else's");
+		check("the shot is its gunner's", !flying.isEmpty() && flying.getFirst().getOwner() == Hands.player(game), flying.isEmpty() ? "none was seen" : "somebody else's");
 		check("her own side does not stop it", get(level -> pig.getHealth() < pig.getMaxHealth() || !pig.isAlive()), "the pig beyond it was not hit");
 		check("and is not hurt by it", get(level -> ship.getBlockCount()) == blocks, get(level -> ship.getBlockCount()) + " blocks of " + blocks);
 		run(level -> pig.discard());

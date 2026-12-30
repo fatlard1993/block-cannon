@@ -226,8 +226,13 @@ public final class CannonTest implements FabricClientGameTest {
 		game.waitTicks(5);
 		run(level -> level.getScoreboard().addPlayerToTeam(mate(level).getScoreboardName(), level.getScoreboard().getPlayerTeam("crew")));
 		float before = whole();
+		Vec3 stood = get(level -> game.player().position());
 		fireBy(Items.STONE, true);
 		check("a teammate's shot does not hurt", Hands.player(game).getHealth() == before, "health " + Hands.player(game).getHealth());
+		double shoved = get(level -> game.player().position().distanceTo(stood));
+		check("nor does it shove", shoved < 0.1, shoved + " blocks");
+		fireBy(Items.SNOW_BLOCK, true);
+		check("nor does it freeze", get(level -> !game.player().hasEffect(MobEffects.SLOWNESS)), "slowed");
 		whole();
 		fire(Items.STONE, 6, null, 0);
 		check("nor one nobody answers for", Hands.player(game).getHealth() == before, "health " + Hands.player(game).getHealth());
@@ -237,6 +242,11 @@ public final class CannonTest implements FabricClientGameTest {
 		whole();
 		fireBy(Items.STONE, true);
 		check("a rival's does", Hands.player(game).getHealth() < before, "health " + Hands.player(game).getHealth());
+		Hands.order(game, "tp @s %d %d %d 0 0".formatted(yard.getX(), yard.getY(), yard.getZ() + 6));
+		game.waitTicks(3);
+		fireBy(Items.SNOW_BLOCK, true);
+		check("and a rival's freezes", get(level -> game.player().hasEffect(MobEffects.SLOWNESS)), "not slowed");
+		Hands.order(game, "effect clear @s");
 		Hands.order(game, "gamemode creative");
 		Hands.order(game, "tp @s %d %d %d 0 0".formatted(yard.getX() - 10, yard.getY(), yard.getZ()));
 	}
@@ -416,7 +426,10 @@ public final class CannonTest implements FabricClientGameTest {
 							String floor = BuiltInRegistries.BLOCK.getKey(level.getBlockState(gun.below()).getBlock()).getPath();
 							String wood = ((CannonBlock) level.getBlockState(gun).getBlock()).wood();
 							if (!floor.equals(wood + "_planks")) wrong++;
-							if (!wreck.endsWith("degraded") && !level.getBlockState(gun.relative(level.getBlockState(gun).getValue(CannonBlock.FACING))).isAir()) wrong++;
+							Direction out = level.getBlockState(gun).getValue(CannonBlock.FACING);
+							// Out over her side: the rail's gap in front of it, and nothing of her beyond that. The broken one's is down in her hold.
+							if (wreck.endsWith("degraded") ? out != turned.rotate(Direction.WEST)
+								: !level.getBlockState(gun.relative(out)).isAir() || box.isInside(gun.relative(out, 2))) wrong++;
 						}
 					}
 					for (BlockPos each : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
@@ -426,7 +439,7 @@ public final class CannonTest implements FabricClientGameTest {
 			}
 			check("some shipwrecks have cannons", armed >= 12, armed + " of " + (armed + bare));
 			check("and some have none", bare >= 24, bare + " of " + (armed + bare));
-			check("a wreck's cannon stands on its own wood at the gap in her rail", armed > 0 && wrong == 0, wrong + " wrong");
+			check("a wreck's cannon stands on its own wood and points out over her side", armed > 0 && wrong == 0, wrong + " wrong");
 			check("some are still packed", packed > 0, "none of " + armed);
 			check("a wreck asked twice answers the same", armed > 0 && twice == 0, twice + " changed");
 			Config.get().cannonsInWrecks = false;
@@ -464,10 +477,11 @@ public final class CannonTest implements FabricClientGameTest {
 			level.setChunkForced(x, z, true);
 			level.setBlockAndUpdate(at, BlockCannon.cannon("spruce").defaultBlockState());
 		});
+		BlockEntity left = get(level -> level.getBlockEntity(at));
 		check("a cannon far off is drawn", until(level -> parts(level, at) == 2), get(level -> parts(level, at)) + " parts");
 		run(level -> level.getServer().saveEverything(true, true, true));
 		run(level -> level.setChunkForced(x, z, false));
-		boolean gone = until(level -> level.getChunkSource().getChunkNow(x, z) == null && !level.areEntitiesLoaded(ChunkPos.pack(x, z)));
+		boolean gone = until(level -> level.getChunkSource().getChunkNow(x, z) == null && !level.areEntitiesLoaded(ChunkPos.pack(x, z)) && left.isRemoved());
 		check("its land can be left", gone, "still loaded");
 		if (gone) {
 			run(level -> level.setChunkForced(x, z, true));
@@ -532,9 +546,9 @@ public final class CannonTest implements FabricClientGameTest {
 		return level.getEntitiesOfClass(Display.ItemDisplay.class, new AABB(at).inflate(1)).size();
 	}
 
-	/** Whether this comes true within twenty seconds of play. */
+	/** Whether this comes true within a minute of play. */
 	private boolean until(Function<ServerLevel, Boolean> what) {
-		for (int tries = 0; tries < 40; tries++) {
+		for (int tries = 0; tries < 120; tries++) {
 			if (get(what)) return true;
 			game.waitTicks(10);
 		}
