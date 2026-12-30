@@ -158,8 +158,26 @@ final class AboardShip {
 		check("her own side does not stop it", get(level -> pig.getHealth() < pig.getMaxHealth() || !pig.isAlive()), "the pig beyond it was not hit");
 		check("and is not hurt by it", get(level -> ship.getBlockCount()) == blocks, get(level -> ship.getBlockCount()) + " blocks of " + blocks);
 		run(level -> pig.discard());
+		firesTnt();
 		wheel = Orders.NONE;
 		game.context().getInput().holdKeyFor(options -> options.keyShift, 4);
+	}
+
+	/** TNT from her own gun, out through her side at a pig close enough for the blast to reach back to her. */
+	private void firesTnt() {
+		game.waitTicks(40);
+		LivingEntity pig = get(level -> {
+			game.player().setGameMode(GameType.CREATIVE);
+			cannon().setItem(0, new ItemStack(Items.GUNPOWDER, 3));
+			cannon().setItem(1, new ItemStack(Items.TNT));
+			return target(level, deck(new Vec3(7.5, 0.3, 3.5)));
+		});
+		game.context().getInput().pressKey(options -> options.keyAttack);
+		game.waitTicks(30);
+		check("TNT goes off when her own gun fires it", get(level -> cannon().isEmpty() && (pig.getHealth() < pig.getMaxHealth() || !pig.isAlive())), "the pig beyond her side was not hit");
+		check("and leaves her and her gun whole", get(level -> ship.getBlockCount() == blocks && ship.fire().alight() == 0) && barrels() == 2,
+			get(level -> ship.getBlockCount()) + " blocks of " + blocks + ", " + barrels() + " parts");
+		run(level -> pig.discard());
 	}
 
 	/** What comes down on a ship at sea hurts nobody's hull and is not lost. */
