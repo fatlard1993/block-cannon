@@ -362,7 +362,8 @@ public final class CannonBlockEntity extends BlockEntity implements WorldlyConta
 
 	@Override
 	public boolean canPlaceItem(int slot, ItemStack stack) {
-		return slot == POWDER ? stack.is(Items.GUNPOWDER) : load().isEmpty() && Loads.accepts(stack) == Loads.Answer.YES;
+		// A hopper tops up a stack to what the item allows, and asks nothing of how much fits here.
+		return slot == POWDER ? stack.is(Items.GUNPOWDER) && powder() < Ballistics.MOST_POWDER : load().isEmpty() && Loads.accepts(stack) == Loads.Answer.YES;
 	}
 
 	@Override
