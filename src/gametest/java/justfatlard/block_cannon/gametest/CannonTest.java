@@ -3,7 +3,9 @@ package justfatlard.block_cannon.gametest;
 import com.mojang.authlib.GameProfile;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import justfatlard.block_cannon.BlockCannon;
 import justfatlard.block_cannon.CannonBlock;
@@ -20,6 +22,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -91,6 +94,7 @@ public final class CannonTest implements FabricClientGameTest {
 			lightsAndDouses();
 			leavesStandsAlone();
 			leavesTheGuardedAlone();
+			stopsShort();
 			sprays();
 			spares();
 			defends();
@@ -273,6 +277,57 @@ public final class CannonTest implements FabricClientGameTest {
 		check("snow freezes", cow.getTicksFrozen() > 0 && cow.hasEffect(MobEffects.SLOWNESS), "not frozen");
 		fire(Items.MILK_BUCKET, 6, Hands.player(game), 0);
 		check("milk clears what was on them", !cow.hasEffect(MobEffects.SLOWNESS) && dropped(Items.BUCKET) == 1, "still slowed");
+	}
+
+	/** Where the shot being followed was after each tick of its flight, southwards. */
+	private static final Map<Integer, Double> ENDED = new ConcurrentHashMap<>();
+	private static volatile boolean following;
+
+	static {
+		ServerTickEvents.END_LEVEL_TICK.register(level -> {
+			if (following) for (Entity each : level.getAllEntities()) if (each instanceof CannonShot) ENDED.put(each.tickCount, each.getZ());
+		});
+	}
+
+	/**
+	 * Somebody stood where a tick of the shot's flight ends just outside of what counts as a hit that tick,
+	 * and inside of what does the next, for each tick in which that widens.
+	 */
+	private void stopsShort() {
+		clear();
+		ENDED.clear();
+		following = true;
+		run(level -> shoot(level, new ItemStack(Items.STONE), 4, Hands.player(game), -10));
+		game.waitTicks(10);
+		following = false;
+		List<Integer> through = new ArrayList<>();
+		int tried = 0;
+		for (int tick = 2; tick <= 7 && ENDED.containsKey(tick); tick++) {
+			Mob golem = golem(ENDED.get(tick) + (tick - 2) / 20.0 + 0.025);
+			fire(Items.STONE, 4, Hands.player(game), -10);
+			tried++;
+			if (golem.getHealth() == golem.getMaxHealth()) through.add(tick);
+		}
+		check("a shot hits whoever it ends a tick just short of", tried == 6 && through.isEmpty(), tried + " tried, through them after ticks " + through);
+		Mob close = golem(yard.getZ() + 0.8);
+		fire(Items.STONE, 4, Hands.player(game), -10);
+		check("and whoever stands against the muzzle", close.getHealth() < close.getMaxHealth(), "through them");
+		Mob gunner = golem(yard.getZ() + 0.8);
+		fire(Items.STONE, 4, gunner, -10);
+		check("but not its own gunner there", gunner.getHealth() == gunner.getMaxHealth() && dropped(Items.STONE) == 0, "health " + gunner.getHealth() + ", " + dropped(Items.STONE) + " dropped");
+		clear();
+	}
+
+	/** An iron golem alone in the yard, its near side this far south. */
+	private Mob golem(double near) {
+		clear();
+		return get(level -> {
+			Mob golem = EntityTypes.IRON_GOLEM.create(level, EntitySpawnReason.COMMAND);
+			golem.setNoAi(true);
+			golem.setPos(yard.getX() + 0.5, yard.getY(), near + golem.getBbWidth() / 2);
+			level.addFreshEntity(golem);
+			return golem;
+		});
 	}
 
 	private void sprays() {

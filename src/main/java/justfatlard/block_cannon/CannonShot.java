@@ -1,5 +1,6 @@
 package justfatlard.block_cannon;
 
+import java.util.Comparator;
 import justfatlard.pandorical.api.PandoricalApi;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -8,17 +9,23 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.ProjectileDeflection;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 
 /**
  * What was fired, on its way. A thrown snowball to every client, which knows how one flies and so
@@ -69,9 +76,23 @@ public final class CannonShot extends Snowball {
 				end();
 				return;
 			}
+			LivingEntity reached = reached(level);
+			if (reached != null && hitTargetOrDeflectSelf(new EntityHitResult(reached, position())) == ProjectileDeflection.NONE) return;
 			level.sendParticles(ParticleTypes.SMOKE, getX(), getY(), getZ(), 1, 0.1, 0.1, 0.1, 0);
 		}
 		super.tick();
+	}
+
+	/**
+	 * Whoever it is already up against. The game allows a thrown thing a wider miss each tick of its first
+	 * eight and looks only for a way in from outside, so one that ends a tick just short of somebody starts
+	 * the next inside that, and would be carried through them.
+	 */
+	private @Nullable LivingEntity reached(ServerLevel level) {
+		double miss = ProjectileUtil.computeMargin(this);
+		Vec3 here = position();
+		return level.getEntitiesOfClass(LivingEntity.class, new AABB(here, here).inflate(miss), this::canHitEntity).stream()
+			.min(Comparator.comparingDouble(each -> each.getBoundingBox().getCenter().distanceToSqr(here))).orElse(null);
 	}
 
 	@Override
