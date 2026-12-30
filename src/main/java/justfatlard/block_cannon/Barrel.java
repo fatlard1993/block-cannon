@@ -25,6 +25,8 @@ import org.jspecify.annotations.Nullable;
  */
 final class Barrel {
 	private static final int GLIDE_TICKS = 2;
+	/** What stands on a deck blends as the deck does, or it swims about on it. */
+	private static final int DECK_GLIDE_TICKS = 3;
 	private static final int KICK_TICKS = 4;
 	/** How far back it jumps as it fires, in blocks. */
 	private static final float KICK = 0.3F;
@@ -36,7 +38,7 @@ final class Barrel {
 	private int kicked;
 
 	/** Draws it pointing this way. Whether it has yet to settle. */
-	boolean pose(ServerLevel level, Vec3 pivot, float yaw, float pitch, String wood, @Nullable ArmorTrim trim) {
+	boolean pose(ServerLevel level, Vec3 pivot, float yaw, float pitch, String wood, @Nullable ArmorTrim trim, boolean carried) {
 		if (!Land.ready(level, pivot, 0)) return true;
 		boolean fresh = false;
 		if (yoke == null || yoke.isRemoved()) {
@@ -47,13 +49,18 @@ final class Barrel {
 			tube = Part.stand(level, pivot, "barrel", trim);
 			fresh = true;
 		}
+		if (carried) {
+			yoke.carry(pivot);
+			tube.carry(pivot);
+		}
+		int glide = carried ? DECK_GLIDE_TICKS : GLIDE_TICKS;
 		boolean jolted = kicked == KICK_TICKS || kicked == KICK_TICKS - 1;
 		if (fresh || jolted || yaw != shownYaw || pitch != shownPitch) {
 			Quaternionf round = new Quaternionf().rotationY((float) Math.toRadians(-yaw));
 			Quaternionf tipped = new Quaternionf(round).rotateX((float) Math.toRadians(pitch));
 			Vector3f back = tipped.transform(new Vector3f(0, 0, kicked == KICK_TICKS ? -KICK : 0));
-			yoke.pose(new Vector3f(), round, fresh ? 0 : GLIDE_TICKS);
-			tube.pose(back, tipped, fresh ? 0 : kicked == KICK_TICKS ? 1 : kicked > 0 ? KICK_TICKS : GLIDE_TICKS);
+			yoke.pose(new Vector3f(), round, fresh ? 0 : glide);
+			tube.pose(back, tipped, fresh ? 0 : kicked == KICK_TICKS ? 1 : kicked > 0 ? KICK_TICKS : glide);
 			shownYaw = yaw;
 			shownPitch = pitch;
 		}
@@ -97,6 +104,12 @@ final class Barrel {
 			((ItemDisplayAccess) part).blockCannon$show(stack);
 			((ItemDisplayAccess) part).blockCannon$as(ItemDisplayContext.NONE);
 			return part;
+		}
+
+		void carry(Vec3 to) {
+			if (position().equals(to)) return;
+			((DisplayAccess) this).blockCannon$carry(DECK_GLIDE_TICKS);
+			setPos(to);
 		}
 
 		void pose(Vector3f moved, Quaternionf turned, int glide) {

@@ -195,12 +195,23 @@ public final class CannonBlockEntity extends BlockEntity implements WorldlyConta
 
 	/** The way the mount faces, in the world. */
 	private float heading() {
-		return getBlockState().getValue(CannonBlock.FACING).toYRot();
+		return getBlockState().getValue(CannonBlock.FACING).toYRot() + berth().turned();
+	}
+
+	/** Where it really is: aboard a ship under way, down on her deck. */
+	private Berth berth() {
+		Berth atSea = level instanceof ServerLevel server && Aboard.atSea(server, worldPosition) ? Aboard.berth(server, this) : null;
+		return atSea != null ? atSea : Berth.ashore(pivotOf(worldPosition));
+	}
+
+	/** Where the barrel of a cannon on this block turns, for a block that is where it seems to be. */
+	static Vec3 pivotOf(BlockPos pos) {
+		return Vec3.atBottomCenterOf(pos).add(0, PIVOT, 0);
 	}
 
 	/** Where the barrel turns, in the world. */
 	public Vec3 pivot() {
-		return Vec3.atBottomCenterOf(worldPosition).add(0, PIVOT, 0);
+		return berth().pivot();
 	}
 
 	/** Who answers for a shot: whoever is at it, or whoever last was while they are here to answer. Null for nobody. */
@@ -214,6 +225,13 @@ public final class CannonBlockEntity extends BlockEntity implements WorldlyConta
 
 	/** One tick of work. Whether there is more to do. */
 	boolean work(ServerLevel level) {
+		boolean atSea = Aboard.atSea(level, worldPosition);
+		// Its ship docked, went, or lost it: the cannon ashore, if there is one, is another block entity with a barrel of its own.
+		if (atSea && Aboard.berth(level, this) == null) {
+			letGo();
+			barrel.remove();
+			return false;
+		}
 		if (gunner != null && !stillThere(gunner, level)) letGo();
 		if (gunner != null) follow(gunner);
 		if (fuse > 0) {
@@ -221,8 +239,8 @@ public final class CannonBlockEntity extends BlockEntity implements WorldlyConta
 			level.sendParticles(ParticleTypes.SMALL_FLAME, at.x, at.y, at.z, 2, 0.05, 0.05, 0.05, 0.01);
 			if (--fuse == 0) fire(level);
 		}
-		boolean settling = barrel.pose(level, pivot(), worldYaw(), pitch, ((CannonBlock) getBlockState().getBlock()).wood(), components().get(DataComponents.TRIM));
-		return gunner != null || fuse > 0 || settling;
+		boolean settling = barrel.pose(level, pivot(), worldYaw(), pitch, ((CannonBlock) getBlockState().getBlock()).wood(), components().get(DataComponents.TRIM), atSea);
+		return atSea || gunner != null || fuse > 0 || settling;
 	}
 
 	private boolean stillThere(ServerPlayer player, ServerLevel level) {
@@ -254,7 +272,7 @@ public final class CannonBlockEntity extends BlockEntity implements WorldlyConta
 		ItemStack load = load().copy();
 		if (charge == 0 || load.isEmpty()) return;
 		Entity by = answering(level);
-		if (!Shots.fire(level, by, load, charge, pivot(), worldYaw(), pitch)) return;
+		if (!Shots.fire(level, by, load, charge, berth(), worldYaw(), pitch)) return;
 		packed.set(POWDER, ItemStack.EMPTY);
 		packed.set(LOAD, ItemStack.EMPTY);
 		readyAt = level.getGameTime() + RELOAD_TICKS;

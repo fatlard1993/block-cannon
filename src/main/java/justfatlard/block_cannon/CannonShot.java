@@ -78,8 +78,10 @@ public final class CannonShot extends Snowball {
 	protected void onHit(HitResult hit) {
 		if (!(level() instanceof ServerLevel level)) return;
 		if (hit instanceof BlockHitResult struck) {
-			BlockState state = level.getBlockState(struck.getBlockPos());
-			state.onProjectileHit(level, state, struck, this);
+			if (!Aboard.atSea(level, struck.getBlockPos())) {
+				BlockState state = level.getBlockState(struck.getBlockPos());
+				state.onProjectileHit(level, state, struck, this);
+			}
 			if (bounced < Effects.of(getItem()).bounces()) {
 				bounce(level, struck);
 				return;
@@ -92,7 +94,7 @@ public final class CannonShot extends Snowball {
 	private void bounce(ServerLevel level, BlockHitResult struck) {
 		bounced++;
 		Vec3 way = getDeltaMovement();
-		Vec3 face = struck.getDirection().getUnitVec3();
+		Vec3 face = Aboard.face(level, struck);
 		setDeltaMovement(way.subtract(face.scale(2 * way.dot(face))).scale(BOUNCE));
 		setPos(struck.getLocation().add(face.scale(0.05)));
 		needsSync = true;

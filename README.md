@@ -33,6 +33,12 @@ Flint and steel on a cannon nobody is holding fires it the way it points, and so
 
 Some shipwrecks have a cannon or two at the gaps in their rails, now and then still packed. That is in land made after the mod is installed: a wreck already in your world stays as it is.
 
+## Aboard a ship
+
+With [Big Boats](https://github.com/fatlard1993/big-boats) 1.9.0 or newer, a cannon built into a ship works while she sails. Pack it, load it, take hold and fire as you would ashore. The barrel turns with her, and what is packed, the aim and the trim all come through docking.
+
+Your own ship's sides do not stop your shot on its way out. A shot that comes down on a ship under way hurts whoever it hits, but breaks, burns and builds nothing on her: the load drops on her deck.
+
 ## What each load does
 
 | Load | What happens |

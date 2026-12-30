@@ -25,6 +25,23 @@ dependencies {
 
 	implementation(project(':pandorical'))
 
+	// Optional: cannons aboard a Big Boats ship. Compile-only, and only ShipsDeck names its classes,
+	// behind a check for the version that has them. Found by the version it declares, as its neighbours do.
+	def bigBoatsProperties = file("../big-boats/gradle.properties")
+	if (!bigBoatsProperties.exists()) {
+		throw new GradleException("../big-boats is not checked out beside this mod, and it compiles against its classes (ShipsDeck).")
+	}
+	def bigBoatsVersion = new Properties().with {
+		bigBoatsProperties.withInputStream { load(it) }
+		getProperty("mod_version").trim()
+	}
+	def bigBoatsJar = file("../big-boats/build/libs/big-boats-justfatlard-${bigBoatsVersion}.jar")
+	if (!bigBoatsJar.exists()) {
+		throw new GradleException("big-boats ${bigBoatsVersion} is not built. Run `mc-build big-boats` first - this mod compiles against its classes.")
+	}
+	compileOnly files(bigBoatsJar)
+	gametestCompileOnly files(bigBoatsJar)
+
 	testImplementation "org.junit.jupiter:junit-jupiter:5.12.2"
 	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }

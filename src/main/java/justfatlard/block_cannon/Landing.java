@@ -86,7 +86,9 @@ final class Landing {
 		if (worn) return;
 		// TNT that the world's rules keep from going off is still somebody's TNT.
 		if (effect.lands() == Effect.Lands.SPENT && (effect.blast().isEmpty() || blew)) return;
-		if (effect.lands() == Effect.Lands.PLACED && by instanceof ServerPlayer gunner && mayChange(gunner)) {
+		// A ship under way is hurt by nobody's cannon: nothing is built, spilled or lit on her.
+		boolean ship = hit instanceof BlockHitResult struck && Aboard.atSea(level, struck.getBlockPos());
+		if (!ship && effect.lands() == Effect.Lands.PLACED && by instanceof ServerPlayer gunner && mayChange(gunner)) {
 			if (Loads.isBucket(load)) {
 				if (empty(level, gunner, load, reach(hit))) load = new ItemStack(Items.BUCKET);
 			} else if (hit instanceof BlockHitResult struck && place(level, gunner, load, struck)) {

@@ -28,6 +28,12 @@ Whose shot it is decides what it may do:
 
 `Wrecks` adds cannons as the game builds each piece of a wreck, at places written down from the game's own structure files. `WrecksTest` reads those files, so it fails if an update moves a deck. Nothing is done to a chunk that already exists.
 
+## Aboard Big Boats
+
+A block on a ship under way has a place of its own far above the world, and its block entity lives there. A cannon asks `Berth` where it really is, which way it has been turned and how fast it is going. `ShipsDeck` is the only class that names Big Boats' own, and `Aboard` reaches it only when a new enough one is installed. Big Boats never tells a block entity that its ship has docked, so a cannon at sea looks each tick whether it is still hers and takes its barrel down when it is not.
+
+Building needs `../big-boats` built first.
+
 ## Tests
 
-`./gradlew test` covers the ballistics and the effect files. `./gradlew runClientGameTest -Ptest.level=full` uses a cannon by hand and fires the loads. `-Ppictures` takes the pictures.
+`./gradlew test` covers the ballistics and the effect files. `./gradlew runClientGameTest -Ptest.level=full` uses a cannon by hand and fires the loads. With `-Ptest.addMods=<a folder with Big Boats' jar>` it also sails one; without, `TiesTest` prints that it was not tried. `-Ppictures` takes the pictures.

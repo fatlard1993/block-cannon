@@ -25,6 +25,9 @@
 		"java": ">=25",
 		"pandorical": ">=15.63.0"
 	},
+	"suggests": {
+		"big-boats-justfatlard": ">=1.9.0"
+	},
 	"contact": {
 		"homepage": "https://github.com/fatlard1993/block-cannon",
 		"sources": "https://github.com/fatlard1993/block-cannon",

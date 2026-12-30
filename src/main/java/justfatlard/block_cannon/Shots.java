@@ -53,20 +53,23 @@ public final class Shots {
 	 * @return whether it went
 	 */
 	public static boolean fire(ServerLevel level, @Nullable Entity by, ItemStack load, int powder, Vec3 pivot, float yaw, float pitch) {
+		return fire(level, by, load, powder, Berth.ashore(pivot), yaw, pitch);
+	}
+
+	static boolean fire(ServerLevel level, @Nullable Entity by, ItemStack load, int powder, Berth berth, float yaw, float pitch) {
+		Vec3 pivot = berth.pivot();
 		// At the edge of what is loaded, a look along the barrel would hold the server until the land there is made.
 		if (!room() || !Land.ready(level, pivot, SPRAY_REACH + 2)) return false;
 		double[] way = Ballistics.direction(yaw, pitch);
 		Vec3 along = new Vec3(way[0], way[1], way[2]);
-		Vec3 muzzle = pivot.add(along.scale(Ballistics.exit(0.5, CannonBlockEntity.PIVOT, 0.5, way) + 0.02));
+		Vec3 muzzle = pivot.add(along.scale(Ballistics.exit(0.5, CannonBlockEntity.PIVOT, 0.5, Ballistics.direction(yaw - berth.turned(), pitch)) + 0.02));
 		Effect effect = Effects.of(load);
 
 		if (effect.spray()) {
-			spray(level, by, load, powder, effect, muzzle, along);
+			spray(level, by, load, powder, effect, muzzle, along, berth);
 		} else {
-			CannonShot shot = CannonShot.of(level, load, powder);
-			shot.setPos(muzzle);
-			shot.setOwner(by);
-			shot.setDeltaMovement(along.scale(Ballistics.speed(powder) * effect.speed()));
+			CannonShot shot = shot(level, by, load, powder, muzzle, berth);
+			shot.setDeltaMovement(along.scale(Ballistics.speed(powder) * effect.speed()).add(berth.drift()));
 			if (!level.addFreshEntity(shot)) return false;
 		}
 		Vec3 smoke = pivot.add(along.scale(1.5));
@@ -76,8 +79,16 @@ public final class Shots {
 		return true;
 	}
 
+	private static CannonShot shot(ServerLevel level, @Nullable Entity by, ItemStack load, int powder, Vec3 muzzle, Berth berth) {
+		CannonShot shot = CannonShot.of(level, load, powder);
+		shot.setPos(muzzle);
+		shot.setOwner(by);
+		berth.leaving().accept(shot);
+		return shot;
+	}
+
 	/** Everything alive in a cone in front of the muzzle, and in its sight, is hit: less the further off. */
-	private static void spray(ServerLevel level, @Nullable Entity by, ItemStack load, int powder, Effect effect, Vec3 muzzle, Vec3 along) {
+	private static void spray(ServerLevel level, @Nullable Entity by, ItemStack load, int powder, Effect effect, Vec3 muzzle, Vec3 along, Berth berth) {
 		if (load.getItem() instanceof BlockItem block) {
 			var dust = new BlockParticleOption(ParticleTypes.BLOCK, block.getBlock().defaultBlockState());
 			for (int far = 1; far <= SPRAY_REACH; far += 2) {
@@ -91,7 +102,10 @@ public final class Shots {
 			Vec3 to = near.getBoundingBox().getCenter().subtract(muzzle);
 			double far = to.length();
 			if (far > SPRAY_REACH || far > 1.0E-3 && to.scale(1 / far).dot(along) < SPRAY_WIDTH) continue;
-			var between = level.clip(new ClipContext(muzzle, near.getBoundingBox().getCenter(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, near));
+			Vec3 middle = near.getBoundingBox().getCenter();
+			var found = level.clip(new ClipContext(muzzle, middle, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, near));
+			// A ship's side at sea stops only what is shot at it, so each grain is asked about as a shot that never flies.
+			var between = Aboard.between(level, shot(level, by, load, powder, muzzle, berth), muzzle, middle, found);
 			if (between.getType() != HitResult.Type.MISS) continue;
 			double share = 1 - 0.7 * far / SPRAY_REACH;
 			harm.hurt(near, effect.damage(Loads.hardness(load), powder) * share);

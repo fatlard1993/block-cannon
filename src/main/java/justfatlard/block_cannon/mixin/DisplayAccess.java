@@ -14,6 +14,9 @@ public interface DisplayAccess {
 	@Invoker("setTransformationInterpolationDuration")
 	void blockCannon$glide(int ticks);
 
+	@Invoker("setPosRotInterpolationDuration")
+	void blockCannon$carry(int ticks);
+
 	@Invoker("setTransformationInterpolationDelay")
 	void blockCannon$from(int ticks);
 }
