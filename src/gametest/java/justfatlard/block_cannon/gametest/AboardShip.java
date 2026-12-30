@@ -26,6 +26,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -47,7 +49,7 @@ import net.minecraft.world.phys.Vec3;
  * brought in again. Run by {@link TiesTest}, and only with Big Boats in the game.
  */
 final class AboardShip {
-	/** Where the cannon stands on her, from her helm: against her east rail, looking out over it. */
+	/** Where the cannon stands on her, from her helm: a block in from the wall along her east side, looking out at it. */
 	private static final RelativeBlockPos CANNON = new RelativeBlockPos(1, 0, 3);
 
 	private final Smoke.Session game;
@@ -65,9 +67,9 @@ final class AboardShip {
 		helm = get(level -> game.player().blockPosition());
 		box(-24, -4, -24, 24, -2, 24, "water");
 		box(-24, -1, -24, 24, 11, 24, "air");
-		// Seven long and five wide, a wall along the east rail behind and before the cannon, and a mast.
-		box(-2, -1, -1, 2, -1, 6, "oak_planks");
-		box(2, 0, -1, 2, 1, 6, "oak_planks");
+		// Eight long and six wide, and a mast. The wall stands clear of the muzzle: a shot that starts inside a block is let out of it anyway.
+		box(-2, -1, -1, 3, -1, 6, "oak_planks");
+		box(3, 0, -1, 3, 1, 6, "oak_planks");
 		box(0, 0, 5, 0, 4, 5, "oak_log");
 		Hands.order(game, "setblock %d %d %d big-boats-justfatlard:helm".formatted(helm.getX(), helm.getY(), helm.getZ()));
 		ArmorTrim trim = get(level -> new ArmorTrim(level.registryAccess().lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.GOLD),
@@ -142,7 +144,7 @@ final class AboardShip {
 		check("the barrel follows its gunner's look at sea", Math.abs(Mth.wrapDegrees(cannon().worldYaw() - yaw)) < 2 && Math.abs(cannon().pitch()) < 2,
 			"yaw " + cannon().worldYaw() + " pitch " + cannon().pitch() + " for " + yaw);
 
-		// Out through the wall she has right in front of the muzzle, at a pig beyond it.
+		// Out through her wall, at a pig beyond it.
 		LivingEntity pig = get(level -> target(level, deck(new Vec3(8.5, 0.3, 3.5))));
 		game.context().getInput().pressKey(options -> options.keyAttack);
 		List<CannonShot> flying = List.of();
@@ -162,7 +164,9 @@ final class AboardShip {
 
 	/** What comes down on a ship at sea hurts nobody's hull and is not lost. */
 	private void afloat() {
-		for (var load : List.of(Items.STONE, Items.IRON_BLOCK, Items.LAVA_BUCKET, Items.MAGMA_BLOCK)) {
+		for (var load : List.of(Items.STONE, Items.IRON_BLOCK, Items.LAVA_BUCKET, Items.MAGMA_BLOCK, Items.TNT)) {
+			// The blast is meant for her, and would have her gunner too.
+			if (load == Items.TNT) run(level -> game.player().setGameMode(GameType.CREATIVE));
 			run(level -> {
 				level.getEntitiesOfClass(ItemEntity.class, around(40)).forEach(Entity::discard);
 				game.player().getInventory().clearContent();
@@ -174,10 +178,10 @@ final class AboardShip {
 			// Her gunner stands on the same small deck, near enough to pick it up.
 			int lying = get(level -> level.getEntitiesOfClass(ItemEntity.class, around(40), item -> item.getItem().is(load)).stream().mapToInt(item -> item.getItem().getCount()).sum());
 			int taken = get(level -> game.player().getInventory().countItem(load));
-			boolean spent = load == Items.MAGMA_BLOCK;
+			boolean spent = load == Items.MAGMA_BLOCK || load == Items.TNT;
 			boolean whole = get(level -> ship.getBlockCount() == blocks && ship.fire().alight() == 0);
 			check(load + " does a ship at sea no harm", whole, "hurt");
-			if (!spent) check(load + " is dropped there", lying + taken == 1, lying + " lying there, " + taken + " picked up");
+			check(load + (spent ? " is used up there" : " is dropped there"), lying + taken == (spent ? 0 : 1), lying + " lying there, " + taken + " picked up");
 		}
 	}
 
@@ -230,6 +234,7 @@ final class AboardShip {
 		run(level -> {
 			var cow = EntityTypes.COW.create(level, EntitySpawnReason.COMMAND);
 			cow.snapTo(ship.getX(), ship.getY(), ship.getZ(), 0, 0);
+			cow.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, MobEffectInstance.INFINITE_DURATION, 4));
 			level.addFreshEntity(cow);
 			var refused = ship.takeHelm(cow, null, sailing -> wheel);
 			if (refused != null) throw new AssertionError("she would not sail: " + refused.getString());
