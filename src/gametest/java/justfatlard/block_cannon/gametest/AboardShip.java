@@ -24,6 +24,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
@@ -37,6 +38,7 @@ import net.minecraft.world.item.equipment.trim.ArmorTrim;
 import net.minecraft.world.item.equipment.trim.TrimMaterials;
 import net.minecraft.world.item.equipment.trim.TrimPatterns;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -98,6 +100,8 @@ final class AboardShip {
 
 		turnAndMove();
 		check("the barrel goes with her", barrels() == 2 && offDeck() < 0.05, barrels() + " parts, " + offDeck() + " blocks off");
+		List<Integer> glides = get(level -> parts(level).stream().map(part -> glide(level, part)).toList());
+		check("and glides as her deck does", glides.equals(List.of(3, 3)), "over " + glides + " ticks");
 		float turned = (float) Math.toDegrees(get(level -> ship.getYawRadians()));
 		check("she has turned", Math.abs(turned) > 20, turned + " degrees");
 		check("and the cannon with her", Math.abs(Mth.wrapDegrees(cannon().worldYaw() - (-60 + turned))) < 1, "yaw " + cannon().worldYaw() + ", she " + turned);
@@ -262,6 +266,13 @@ final class AboardShip {
 
 	private List<Display.ItemDisplay> parts(ServerLevel level) {
 		return level.getEntitiesOfClass(Display.ItemDisplay.class, around(40), part -> !part.isPassenger());
+	}
+
+	/** Over how many ticks a client is told to draw it on its way to where it is put. */
+	private static int glide(ServerLevel level, Display part) {
+		TagValueOutput saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+		part.saveWithoutId(saved);
+		return saved.buildResult().getIntOr(Display.TAG_POS_ROT_INTERPOLATION_DURATION, 0);
 	}
 
 	/** How far the worse of its two parts is from where the cannon's barrel turns on her deck. */

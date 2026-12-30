@@ -107,9 +107,9 @@ final class Barrel {
 		}
 
 		void carry(Vec3 to) {
-			if (position().equals(to)) return;
+			// The ship may have moved it already, as she does whatever stands on her; it is to glide there all the same.
 			((DisplayAccess) this).blockCannon$carry(DECK_GLIDE_TICKS);
-			setPos(to);
+			if (!position().equals(to)) setPos(to);
 		}
 
 		void pose(Vector3f moved, Quaternionf turned, int glide) {
