@@ -83,6 +83,7 @@ public final class CannonTest implements FabricClientGameTest {
 			spillsAndHits();
 			sprays();
 			spares();
+			defends();
 			refuses();
 			works();
 			edges();
@@ -228,6 +229,20 @@ public final class CannonTest implements FabricClientGameTest {
 		check("a rival's does", game.player().getHealth() < before, "health " + game.player().getHealth());
 		game.command("gamemode creative");
 		game.command("tp @s %d %d %d 0 0".formatted(yard.getX() - 10, yard.getY(), yard.getZ()));
+	}
+
+	/** A villager's gun, with a cow and then a zombie in front of it. */
+	private void defends() {
+		clear();
+		Mob villager = stand(EntityTypes.VILLAGER, -4);
+		Mob cow = stand(EntityTypes.COW, 6);
+		fire(Items.STONE, 6, villager, 0);
+		check("a villager's shot neither hurts nor shoves a bystander", cow.getHealth() == cow.getMaxHealth() && cow.getZ() < yard.getZ() + 6.7, "health " + cow.getHealth() + " at " + (cow.getZ() - yard.getZ()));
+		clear();
+		villager = stand(EntityTypes.VILLAGER, -4);
+		Mob husk = stand(EntityTypes.HUSK, 6);
+		fire(Items.STONE, 6, villager, 0);
+		check("and does hurt a monster", husk.getHealth() < husk.getMaxHealth(), "health " + husk.getHealth());
 	}
 
 	private void refuses() {

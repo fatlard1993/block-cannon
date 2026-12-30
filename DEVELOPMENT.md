@@ -22,6 +22,7 @@ Whose shot it is decides what it may do:
 |----------|---------------|----------------|
 | A player | Those they could hurt by hand | What they could change by hand |
 | A mob | Yes, and never its own side | Only by a blast, and only with `mob_griefing` on |
+| A villager | No, and nobody else but monsters | As any mob |
 | Nobody | No | No |
 
 ## Shipwrecks

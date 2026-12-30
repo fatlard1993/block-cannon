@@ -21,6 +21,8 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
@@ -204,6 +206,8 @@ final class Landing {
 		boolean may(Entity target) {
 			if (!target.isAlive() || target.isSpectator()) return false;
 			if (by instanceof Mob && by.isAlliedTo(target)) return false;
+			// A villager only ever fires to defend: whoever else is in the way is neither hurt nor pushed about.
+			if (by instanceof AbstractVillager && !(target instanceof Enemy)) return false;
 			if (!(target instanceof ServerPlayer player)) return true;
 			if (player.isCreative()) return false;
 			return by instanceof ServerPlayer gunner ? gunner == player || player.canHarmPlayer(gunner) : by != null;
