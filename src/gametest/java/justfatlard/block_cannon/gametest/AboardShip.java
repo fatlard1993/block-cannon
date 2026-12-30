@@ -59,15 +59,15 @@ final class AboardShip {
 	}
 
 	void run() {
-		game.command("gamerule spawn_mobs false");
+		Hands.order(game, "gamerule spawn_mobs false");
 		helm = get(level -> game.player().blockPosition());
 		box(-24, -4, -24, 24, -2, 24, "water");
-		box(-24, -1, -24, 24, 12, 24, "air");
+		box(-24, -1, -24, 24, 11, 24, "air");
 		// Seven long and five wide, a wall along the east rail behind and before the cannon, and a mast.
 		box(-2, -1, -1, 2, -1, 6, "oak_planks");
 		box(2, 0, -1, 2, 1, 6, "oak_planks");
 		box(0, 0, 5, 0, 4, 5, "oak_log");
-		game.command("setblock %d %d %d big-boats-justfatlard:helm".formatted(helm.getX(), helm.getY(), helm.getZ()));
+		Hands.order(game, "setblock %d %d %d big-boats-justfatlard:helm".formatted(helm.getX(), helm.getY(), helm.getZ()));
 		ArmorTrim trim = get(level -> new ArmorTrim(level.registryAccess().lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.GOLD),
 			level.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.WARD)));
 		run(level -> {
@@ -145,7 +145,7 @@ final class AboardShip {
 		List<CannonShot> flying = get(level -> List.copyOf(level.getEntitiesOfClass(CannonShot.class, around(40))));
 		game.waitTicks(20);
 		check("a punch fires it at sea", get(level -> cannon().isEmpty()), "still packed");
-		check("the shot is its gunner's", flying.isEmpty() || flying.getFirst().getOwner() == game.player(), "somebody else's");
+		check("the shot is its gunner's", flying.isEmpty() || flying.getFirst().getOwner() == Hands.player(game), "somebody else's");
 		check("her own side does not stop it", get(level -> pig.getHealth() < pig.getMaxHealth() || !pig.isAlive()), "the pig beyond it was not hit");
 		check("and is not hurt by it", get(level -> ship.getBlockCount()) == blocks, get(level -> ship.getBlockCount()) + " blocks of " + blocks);
 		run(level -> pig.discard());
@@ -285,7 +285,7 @@ final class AboardShip {
 	}
 
 	private void box(int x1, int y1, int z1, int x2, int y2, int z2, String block) {
-		game.command("fill %d %d %d %d %d %d minecraft:%s".formatted(helm.getX() + x1, helm.getY() + y1, helm.getZ() + z1, helm.getX() + x2, helm.getY() + y2, helm.getZ() + z2, block));
+		Hands.order(game, "fill %d %d %d %d %d %d minecraft:%s".formatted(helm.getX() + x1, helm.getY() + y1, helm.getZ() + z1, helm.getX() + x2, helm.getY() + y2, helm.getZ() + z2, block));
 	}
 
 	private void check(String what, boolean held, String otherwise) {
