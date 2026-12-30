@@ -53,6 +53,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.structures.ShipwreckPieces;
@@ -96,6 +97,7 @@ public final class CannonTest implements FabricClientGameTest {
 			wrecks();
 			floods();
 			leftAndFound();
+			halfLeft();
 		});
 		// Short of the full level the world above was only opened, and that is all there is to say.
 		if (!Smoke.full()) return;
@@ -475,6 +477,33 @@ public final class CannonTest implements FabricClientGameTest {
 			check("a cannon left and come back to has one barrel", back && parts == 2, parts + " parts");
 		}
 		run(level -> level.setChunkForced(x, z, false));
+	}
+
+	/** Left by less: land beside it keeps its own in the game's hands, blocks and all, and only what is saved of its entities goes. */
+	private void halfLeft() {
+		int x = (yard.getX() >> 4) + 340;
+		int beside = x + 4;
+		int z = yard.getZ() >> 4;
+		BlockPos at = new BlockPos(x * 16 + 8, 100, z * 16 + 8);
+		run(level -> {
+			level.setChunkForced(x, z, true);
+			level.setChunkForced(beside, z, true);
+			level.setBlockAndUpdate(at, BlockCannon.cannon("spruce").defaultBlockState());
+		});
+		BlockEntity left = get(level -> level.getBlockEntity(at));
+		check("another far off is drawn", until(level -> parts(level, at) == 2 && level.getChunkSource().getChunkNow(beside, z) != null), get(level -> parts(level, at)) + " parts");
+		run(level -> level.setChunkForced(x, z, false));
+		boolean gone = until(level -> level.getChunkSource().getChunkNow(x, z) == null && !level.areEntitiesLoaded(ChunkPos.pack(x, z)));
+		check("its land can be half left", gone && !left.isRemoved(), gone ? "it went altogether" : "still loaded");
+		run(level -> level.setChunkForced(x, z, true));
+		until(level -> level.areEntitiesLoaded(ChunkPos.pack(x, z)) && parts(level, at) >= 2);
+		game.waitTicks(40);
+		int parts = get(level -> parts(level, at));
+		check("a cannon half left and come back to has one barrel", parts == 2, parts + " parts");
+		run(level -> {
+			level.setChunkForced(x, z, false);
+			level.setChunkForced(beside, z, false);
+		});
 	}
 
 	/** The same through closing the world and opening it again. */

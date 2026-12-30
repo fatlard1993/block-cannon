@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
@@ -14,6 +15,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Who is at which cannon, and the cannons with something to do. Every other cannon costs nothing. */
 public final class Crew {
@@ -29,6 +31,11 @@ public final class Crew {
 				boolean more = !cannon.isRemoved() && cannon.getLevel() instanceof ServerLevel level && cannon.work(level);
 				if (!more) WORKING.remove(cannon);
 			}
+		});
+		// A cannon whose land comes back looks to its barrel once: one that is still there is left as it is.
+		ServerChunkEvents.FULL_CHUNK_STATUS_CHANGE.register((level, chunk, was, now) -> {
+			if (!now.isOrAfter(was)) return;
+			for (BlockEntity each : chunk.getBlockEntities().values()) if (each instanceof CannonBlockEntity cannon) wake(cannon);
 		});
 		// A gunner's punch is the match, so it breaks nothing and hurts nobody.
 		AttackBlockCallback.EVENT.register((player, level, hand, pos, side) ->
