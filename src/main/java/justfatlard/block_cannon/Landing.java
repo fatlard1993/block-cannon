@@ -83,7 +83,7 @@ final class Landing {
 		}
 		thud(level, at, load);
 		effect.burst().ifPresent(burst -> burst(level, harm, burst, at));
-		boolean blew = effect.blast().isPresent() && blast(level, shot, by, effect.blast().get(), at);
+		boolean blew = effect.blast().isPresent() && blast(level, shot, by, effect.blast().get(), before(level, hit));
 
 		if (worn) return;
 		// TNT that the world's rules keep from going off is still somebody's TNT.
@@ -98,6 +98,11 @@ final class Landing {
 			}
 		}
 		drop(level, at, load);
+	}
+
+	/** Just short of the face it hit: from inside the block itself a blast is spent before it is out of it. */
+	private static Vec3 before(ServerLevel level, HitResult hit) {
+		return hit instanceof BlockHitResult struck ? hit.getLocation().add(Aboard.face(level, struck).scale(0.3)) : hit.getLocation();
 	}
 
 	private static boolean mayChange(ServerPlayer gunner) {
