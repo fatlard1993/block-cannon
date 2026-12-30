@@ -3,6 +3,9 @@
 		"A cannon you pack with gunpowder and load with almost any block, then aim and fire."
 	],
 	"versions": {
+		"0.1.1": [
+			"A shot no longer flies straight through somebody close to the cannon."
+		],
 		"0.1.0": [
 			"A cannon to build, pack, load, aim and fire. What you load decides what it does."
 		]
