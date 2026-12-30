@@ -1,5 +1,8 @@
 package justfatlard.block_cannon;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -20,6 +23,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
@@ -28,6 +32,7 @@ import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
@@ -74,15 +79,15 @@ final class Landing {
 		if (hit instanceof EntityHitResult struck) {
 			Entity target = struck.getEntity();
 			if (harm.may(target)) {
-				harm.hurt(target, effect.damage(Loads.hardness(load), shot.powder()));
+				boolean hurt = harm.hurt(target, effect.damage(Loads.hardness(load), shot.powder()));
 				if (target instanceof LivingEntity living) {
 					harm.shove(living, way, effect.shove() * Ballistics.force(shot.powder()) * 1.5);
-					worn = effect.wear() && wear(living, load);
+					worn = effect.wear() && hurt && wear(living, load);
 				}
 			}
 		}
 		thud(level, at, load);
-		effect.burst().ifPresent(burst -> burst(level, harm, burst, at));
+		effect.burst().ifPresent(burst -> burst(level, shot, harm, burst, at));
 		boolean blew = effect.blast().isPresent() && blast(level, shot, by, effect.blast().get(), before(level, hit));
 
 		if (worn) return;
@@ -153,12 +158,12 @@ final class Landing {
 		boolean changes = by instanceof ServerPlayer gunner ? mayChange(gunner)
 			: by instanceof Mob && Config.get().shotsChangeBlocks && level.getGameRules().get(GameRules.MOB_GRIEFING);
 		Harm harm = new Harm(level, shot, by);
-		level.explode(shot, null, harm.blast(blast.hurts()), at.x, at.y, at.z, (float) blast.radius(shot.powder()),
+		level.explode(shot, null, harm.blast(blast.hurts(), pos -> shot.mayInteract(level, pos) && shot.mayInteract(level, pos.below())), at.x, at.y, at.z, (float) blast.radius(shot.powder()),
 			blast.fire() && changes, blast.breaks() && changes ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE);
 		return true;
 	}
 
-	private static void burst(ServerLevel level, Harm harm, Effect.Burst burst, Vec3 at) {
+	private static void burst(ServerLevel level, CannonShot shot, Harm harm, Effect.Burst burst, Vec3 at) {
 		for (LivingEntity near : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(burst.radius()),
 				who -> who.position().distanceToSqr(at) <= burst.radius() * burst.radius())) {
 			if (burst.cure()) near.removeAllEffects();
@@ -169,7 +174,7 @@ final class Landing {
 			int reach = (int) Math.ceil(burst.radius());
 			BlockPos middle = BlockPos.containing(at);
 			for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-reach, -reach, -reach), middle.offset(reach, reach, reach))) {
-				if (level.getBlockState(pos).getBlock() instanceof BaseFireBlock && level.mayInteract(gunner, pos)) {
+				if (level.getBlockState(pos).getBlock() instanceof BaseFireBlock && shot.mayInteract(level, pos)) {
 					level.removeBlock(pos, false);
 				}
 			}
@@ -223,12 +228,13 @@ final class Landing {
 			return new DamageSource(type, shot != null ? shot : by, by);
 		}
 
-		void hurt(Entity target, double damage) {
-			if (damage > 0) target.hurtServer(level, source(), (float) damage);
+		/** Whether it took the blow. */
+		boolean hurt(Entity target, double damage) {
+			return damage > 0 && target.hurtServer(level, source(), (float) damage);
 		}
 
 		void shove(LivingEntity target, Vec3 way, double strength) {
-			if (strength <= 0) return;
+			if (strength <= 0 || target instanceof ArmorStand) return;
 			double held = 1 - target.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE);
 			target.push(way.x * strength * held, (0.2 + Math.max(0, way.y)) * strength * held, way.z * strength * held);
 			target.syncVelocity = true;
@@ -247,9 +253,16 @@ final class Landing {
 			}
 		}
 
-		/** The same rule for a blast, which would push a player it may not hurt. */
-		ExplosionDamageCalculator blast(boolean hurts) {
+		/** The same rule for a blast, which would push a player it may not hurt, and sets its fires without asking anybody. */
+		ExplosionDamageCalculator blast(boolean hurts, Predicate<BlockPos> mayLight) {
+			Map<BlockPos, Boolean> asked = new HashMap<>();
 			return new ExplosionDamageCalculator() {
+				/** Air is only ever found by a blast to be set alight, and many times over. */
+				@Override
+				public boolean shouldBlockExplode(Explosion explosion, BlockGetter blocks, BlockPos pos, BlockState state, float power) {
+					return !state.isAir() || asked.computeIfAbsent(pos.immutable(), mayLight::test);
+				}
+
 				@Override
 				public boolean shouldDamageEntity(Explosion explosion, Entity entity) {
 					return hurts && (!(entity instanceof LivingEntity) || may(entity));
@@ -257,7 +270,7 @@ final class Landing {
 
 				@Override
 				public float getKnockbackMultiplier(Entity entity) {
-					return entity instanceof LivingEntity && !may(entity) ? 0 : 1;
+					return entity instanceof ArmorStand || entity instanceof LivingEntity && !may(entity) ? 0 : 1;
 				}
 			};
 		}

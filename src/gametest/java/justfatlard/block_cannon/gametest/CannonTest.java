@@ -40,6 +40,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -86,6 +87,8 @@ public final class CannonTest implements FabricClientGameTest {
 			lands();
 			explodes();
 			spillsAndHits();
+			lightsAndDouses();
+			leavesStandsAlone();
 			sprays();
 			spares();
 			defends();
@@ -174,6 +177,37 @@ public final class CannonTest implements FabricClientGameTest {
 		wall();
 		fire(Items.TNT, 4, null, 0);
 		check("nobody's TNT breaks nothing", blocks(Blocks.COBBLESTONE) == WALL, blocks(Blocks.COBBLESTONE) + " of the wall left");
+	}
+
+	private void lightsAndDouses() {
+		wall();
+		// Each place it could light is lit one time in three.
+		for (int shot = 0; shot < 3; shot++) fire(Items.MAGMA_BLOCK, 4, Hands.player(game), 0);
+		check("magma sets fires", blocks(Blocks.FIRE) > 0, "none");
+		wall();
+		run(level -> {
+			level.setBlockAndUpdate(yard.offset(0, -1, 7), Blocks.NETHERRACK.defaultBlockState());
+			level.setBlockAndUpdate(yard.offset(0, 0, 7), Blocks.FIRE.defaultBlockState());
+		});
+		check("a fire burns by the wall", blocks(Blocks.FIRE) == 1, blocks(Blocks.FIRE) + " burning");
+		fire(Items.SNOW_BLOCK, 4, Hands.player(game), 0);
+		check("snow puts a fire out", blocks(Blocks.FIRE) == 0, "still burning");
+	}
+
+	/** An armor stand shows what somebody put on it, where they put it. */
+	private void leavesStandsAlone() {
+		clear();
+		ArmorStand shown = get(level -> {
+			ArmorStand stand = new ArmorStand(level, yard.getX() + 0.5, yard.getY(), yard.getZ() + 6.5);
+			level.addFreshEntity(stand);
+			return stand;
+		});
+		fire(Items.CARVED_PUMPKIN, 6, Hands.player(game), 0);
+		check("an armor stand is not dressed", shown.getItemBySlot(EquipmentSlot.HEAD).isEmpty() && dropped(Items.CARVED_PUMPKIN) == 1,
+			"wearing " + shown.getItemBySlot(EquipmentSlot.HEAD) + ", " + dropped(Items.CARVED_PUMPKIN) + " dropped");
+		fire(Items.WOOL.white(), 8, Hands.player(game), 0);
+		double moved = shown.position().distanceTo(new Vec3(yard.getX() + 0.5, yard.getY(), yard.getZ() + 6.5));
+		check("nor shoved", shown.isAlive() && moved < 0.1, moved + " blocks");
 	}
 
 	private void spillsAndHits() {

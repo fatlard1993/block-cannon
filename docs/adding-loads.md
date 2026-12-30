@@ -25,7 +25,7 @@ Only `loads` is needed.
 | `shove` | How hard whoever it hits is pushed, 0 to 5 | 0.5 |
 | `bounces` | How many times it bounces before it lands, to 10 | 0 |
 | `spray` | Bursts from the barrel over what is close in front, and does not fly | false |
-| `wear` | Goes on the head it hits, if that head is bare | false |
+| `wear` | Goes on the head it hits, if that head is bare and the hit hurts. Never on an armor stand | false |
 | `blast` | An explosion: `radius`, `per_powder` added for each gunpowder, `fire`, `breaks`, `hurts` | None |
 | `burst` | Everyone near where it lands: `radius`, `freeze` and `burn` in seconds, `douse`, `cure`, and `effects` | None |
 | `lands` | `placed`, `dropped` or `spent` | `placed` |
