@@ -481,7 +481,11 @@ public final class CannonTest implements FabricClientGameTest {
 		check("a cannon far off is drawn", until(level -> parts(level, at) == 2), get(level -> parts(level, at)) + " parts");
 		run(level -> level.getServer().saveEverything(true, true, true));
 		run(level -> level.setChunkForced(x, z, false));
-		boolean gone = until(level -> level.getChunkSource().getChunkNow(x, z) == null && !level.areEntitiesLoaded(ChunkPos.pack(x, z)) && left.isRemoved());
+		boolean gone = until(level -> {
+			// The game puts land away only in time left over from a tick, and a test world running behind has none.
+			level.getChunkSource().tick(() -> true, false);
+			return level.getChunkSource().getChunkNow(x, z) == null && !level.areEntitiesLoaded(ChunkPos.pack(x, z)) && left.isRemoved();
+		});
 		check("its land can be left", gone, "still loaded");
 		if (gone) {
 			run(level -> level.setChunkForced(x, z, true));
