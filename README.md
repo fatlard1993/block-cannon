@@ -29,6 +29,10 @@ One gunpowder lobs a block about 14 blocks. Eight throw it well over 100.
 
 Flint and steel on a cannon nobody is holding fires it the way it points, and so does redstone. Hoppers and droppers pack and load it, and a comparator reads what is in it.
 
+## Where to find one
+
+Some shipwrecks have a cannon or two at the gaps in their rails, now and then still packed. That is in land made after the mod is installed: a wreck already in your world stays as it is.
+
 ## What each load does
 
 | Load | What happens |
@@ -59,10 +63,11 @@ A block with something of its own stays out: one with a name, or with things in 
 
 A shot can do what its gunner could do by hand, and nothing more. A block is placed as if they placed it, a bucket emptied as if they emptied it, and a blast is theirs, so land and builds that are protected from them are protected from their cannon. Players on one team with friendly fire off cannot hurt each other with one. A shot whose gunner has left the game breaks and places nothing and hurts no player.
 
-Two settings are on the mod's page of the mod menu, and in `config/block-cannon-justfatlard.json`:
+Three settings are on the mod's page of the mod menu, and in `config/block-cannon-justfatlard.json`:
 
 - **Shots change blocks**: off, what is fired drops where it lands, and nothing is broken, burned or placed
 - **Shots in the air**: how many may fly at once on the whole server, 48 to begin with
+- **Cannons in shipwrecks**: off, wrecks in newly made land have none
 
 With the `tnt_explodes` game rule off, nothing a cannon fires explodes.
 

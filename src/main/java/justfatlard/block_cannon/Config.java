@@ -14,6 +14,9 @@ public final class Config {
 	@Range(min = 1, max = 256, step = 1)
 	public int shotsInTheAir = 48;
 
+	@Entry(label = "Cannons in shipwrecks", description = "Some shipwrecks in newly made land have a cannon or two aboard")
+	public boolean cannonsInWrecks = true;
+
 	private static ConfigFile<Config> file;
 
 	static void register() {

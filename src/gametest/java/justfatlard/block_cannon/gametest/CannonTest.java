@@ -10,6 +10,7 @@ import justfatlard.block_cannon.CannonShot;
 import justfatlard.block_cannon.Config;
 import justfatlard.block_cannon.Land;
 import justfatlard.block_cannon.Shots;
+import justfatlard.block_cannon.Wrecks;
 import justfatlard.pandorical.gametest.Smoke;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -27,6 +28,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
@@ -40,6 +42,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SmithingTrimRecipe;
@@ -48,7 +51,11 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.structures.ShipwreckPieces;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -81,6 +88,8 @@ public final class CannonTest implements FabricClientGameTest {
 			edges();
 			woods();
 			trims();
+			wrecks();
+			floods();
 			leftAndFound();
 		});
 		reopened(context);
@@ -346,6 +355,78 @@ public final class CannonTest implements FabricClientGameTest {
 			}
 			check("the yard is ready", Land.ready(level, Vec3.atCenterOf(yard), 16), "called not ready");
 			level.setChunkForced(x, z, false);
+		});
+	}
+
+	/** Every wreck the game has, built in the air many times over, a new place each time. */
+	private void wrecks() {
+		run(level -> {
+			BlockPos sky = yard.above(60);
+			int armed = 0, bare = 0, packed = 0, wrong = 0, twice = 0;
+			for (String wreck : List.of("rightsideup_full", "with_mast", "rightsideup_full_degraded", "rightsideup_backhalf", "sideways_full")) {
+				for (int go = 0; go < 12; go++) {
+					Rotation turned = Rotation.values()[go % 4];
+					BlockPos at = sky.offset(go * 3 - 18, 0, 0);
+					var piece = new ShipwreckPieces.ShipwreckPiece(level.getStructureTemplateManager(), Identifier.withDefaultNamespace("shipwreck/" + wreck), at, turned, false);
+					// Her height is the sea bed's to say, which is not what this is about.
+					piece.adjustPositionHeight(sky.getY());
+					BoundingBox box = piece.getBoundingBox();
+					for (int again = 0; again < 2; again++) {
+						piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(), box, ChunkPos.containing(at), at);
+						List<BlockPos> guns = new ArrayList<>();
+						for (BlockPos each : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+							if (level.getBlockEntity(each) instanceof CannonBlockEntity) guns.add(each.immutable());
+						}
+						if (again == 1) {
+							if (guns.size() != lastWreck) twice++;
+							continue;
+						}
+						lastWreck = guns.size();
+						if (guns.isEmpty()) bare++;
+						else armed++;
+						if (!guns.isEmpty() && wreck.equals("sideways_full")) wrong++;
+						for (BlockPos gun : guns) {
+							CannonBlockEntity cannon = (CannonBlockEntity) level.getBlockEntity(gun);
+							if (cannon.powder() > 0 && !cannon.load().isEmpty()) packed++;
+							String floor = BuiltInRegistries.BLOCK.getKey(level.getBlockState(gun.below()).getBlock()).getPath();
+							String wood = ((CannonBlock) level.getBlockState(gun).getBlock()).wood();
+							if (!floor.equals(wood + "_planks")) wrong++;
+							if (!wreck.endsWith("degraded") && !level.getBlockState(gun.relative(level.getBlockState(gun).getValue(CannonBlock.FACING))).isAir()) wrong++;
+						}
+					}
+					for (BlockPos each : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+						level.setBlock(each, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS);
+					}
+				}
+			}
+			check("some shipwrecks have cannons", armed >= 12, armed + " of " + (armed + bare));
+			check("and some have none", bare >= 24, bare + " of " + (armed + bare));
+			check("a wreck's cannon stands on its own wood at the gap in her rail", armed > 0 && wrong == 0, wrong + " wrong");
+			check("some are still packed", packed > 0, "none of " + armed);
+			check("a wreck asked twice answers the same", armed > 0 && twice == 0, twice + " changed");
+			Config.get().cannonsInWrecks = false;
+			var piece = new ShipwreckPieces.ShipwreckPiece(level.getStructureTemplateManager(), Identifier.withDefaultNamespace("shipwreck/with_mast"), sky, Rotation.NONE, false);
+			int stood = 0;
+			for (int go = 0; go < 12; go++) {
+				BoundingBox box = new BoundingBox(0, 0, 0, 0, 0, 0).encapsulate(piece.getBoundingBox());
+				Wrecks.arm(level, "minecraft:shipwreck/with_mast", sky.offset(go, 0, 0), piece.placeSettings(), box);
+				for (BlockPos each : BlockPos.betweenClosed(sky.offset(0, 0, 0), sky.offset(24, 12, 28))) if (level.getBlockEntity(each) instanceof CannonBlockEntity) stood++;
+			}
+			Config.get().cannonsInWrecks = true;
+			check("with the setting off there are none", stood == 0, stood + " stood");
+		});
+	}
+
+	private int lastWreck;
+
+	private void floods() {
+		clear();
+		run(level -> {
+			level.setBlockAndUpdate(yard, Blocks.WATER.defaultBlockState());
+			var hit = new BlockHitResult(Vec3.atBottomCenterOf(yard), Direction.UP, yard.below(), false);
+			var context = new BlockPlaceContext(level, null, InteractionHand.MAIN_HAND, new ItemStack(BlockCannon.cannon("oak")), hit);
+			level.setBlockAndUpdate(yard, BlockCannon.cannon("oak").getStateForPlacement(context));
+			check("a cannon under water leaves the water where it was", level.getFluidState(yard).isSource(), "a hole in the sea");
 		});
 	}
 

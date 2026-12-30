@@ -24,6 +24,10 @@ Whose shot it is decides what it may do:
 | A mob | Yes, and never its own side | Only by a blast, and only with `mob_griefing` on |
 | Nobody | No | No |
 
+## Shipwrecks
+
+`Wrecks` adds cannons as the game builds each piece of a wreck, at places written down from the game's own structure files. `WrecksTest` reads those files, so it fails if an update moves a deck. Nothing is done to a chunk that already exists.
+
 ## Tests
 
 `./gradlew test` covers the ballistics and the effect files. `./gradlew runClientGameTest -Ptest.level=full` uses a cannon by hand and fires the loads. `-Ppictures` takes the pictures.
