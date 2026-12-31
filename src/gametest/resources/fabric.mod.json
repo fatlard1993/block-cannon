@@ -11,7 +11,9 @@
 			"justfatlard.block_cannon.gametest.CannonTest",
 			"justfatlard.block_cannon.gametest.TiesTest",
 			"justfatlard.block_cannon.gametest.SeaTest",
-			"justfatlard.block_cannon.gametest.Showcase"
+			"justfatlard.block_cannon.gametest.FleetTest",
+			"justfatlard.block_cannon.gametest.Showcase",
+			"justfatlard.block_cannon.gametest.FleetPicture"
 		]
 	},
 	"depends": {

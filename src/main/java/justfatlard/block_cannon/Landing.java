@@ -90,11 +90,14 @@ final class Landing {
 		thud(level, at, load);
 		effect.burst().ifPresent(burst -> burst(level, shot, harm, burst, at));
 		boolean blew = effect.blast().isPresent() && blast(level, shot, harm, effect.blast().get(), before(level, hit));
+		if (Targets.Answering.now != null && by instanceof ServerPlayer gunner) {
+			Targets.Answering.now.landed(level, gunner, hit, effect, effect.damage(Loads.hardness(load), shot.powder()), shot.powder(), blew, mayChange(gunner));
+		}
 
 		if (worn) return;
 		// TNT that the world's rules keep from going off is still somebody's TNT.
 		if (effect.lands() == Effect.Lands.SPENT && (effect.blast().isEmpty() || blew)) return;
-		// A ship under way is hurt by nobody's cannon: nothing is built, spilled or lit on her.
+		// Nothing is built or spilled on a ship under way; what hurts one in a fleet battle has been done above.
 		boolean ship = hit instanceof BlockHitResult struck && Aboard.atSea(level, struck.getBlockPos());
 		if (!ship && effect.lands() == Effect.Lands.PLACED && by instanceof ServerPlayer gunner && mayChange(gunner)) {
 			if (Loads.isBucket(load)) {

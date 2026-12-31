@@ -25,22 +25,25 @@ dependencies {
 
 	implementation(project(':pandorical'))
 
-	// Optional: cannons aboard a Big Boats ship. Compile-only, and only ShipsDeck names its classes,
-	// behind a check for the version that has them. Found by the version it declares, as its neighbours do.
-	def bigBoatsProperties = file("../big-boats/gradle.properties")
-	if (!bigBoatsProperties.exists()) {
-		throw new GradleException("../big-boats is not checked out beside this mod, and it compiles against its classes (ShipsDeck).")
+	// Optional: cannons aboard a Big Boats ship, and in the fleet battle it plays in a PvP Dimensions arena.
+	// Compile-only. ShipsDeck names Big Boats' classes behind a check for the version that has them, and
+	// FleetCannons both mods', made only by Big Boats itself. Each is found by the version it declares.
+	for (File properties : [file("../big-boats/gradle.properties"), file("../pvp-dimensions/gradle.properties")]) {
+		def mod = properties.parentFile.name
+		if (!properties.exists()) {
+			throw new GradleException("../${mod} is not checked out beside this mod, and it compiles against its classes.")
+		}
+		def neighbour = new Properties().with {
+			properties.withInputStream { load(it) }
+			getProperty("mod_version").trim()
+		}
+		def jar = file("../${mod}/build/libs/${mod}-justfatlard-${neighbour}.jar")
+		if (!jar.exists()) {
+			throw new GradleException("${mod} ${neighbour} is not built. Run `mc-build ${mod}` first - this mod compiles against its classes.")
+		}
+		compileOnly files(jar)
+		gametestCompileOnly files(jar)
 	}
-	def bigBoatsVersion = new Properties().with {
-		bigBoatsProperties.withInputStream { load(it) }
-		getProperty("mod_version").trim()
-	}
-	def bigBoatsJar = file("../big-boats/build/libs/big-boats-justfatlard-${bigBoatsVersion}.jar")
-	if (!bigBoatsJar.exists()) {
-		throw new GradleException("big-boats ${bigBoatsVersion} is not built. Run `mc-build big-boats` first - this mod compiles against its classes.")
-	}
-	compileOnly files(bigBoatsJar)
-	gametestCompileOnly files(bigBoatsJar)
 
 	testImplementation "org.junit.jupiter:junit-jupiter:5.12.2"
 	testRuntimeOnly "org.junit.platform:junit-platform-launcher"

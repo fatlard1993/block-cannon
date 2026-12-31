@@ -13,6 +13,9 @@
 	"entrypoints": {
 		"main": [
 			"justfatlard.block_cannon.BlockCannon"
+		],
+		"big-boats-fleet-battle": [
+			"justfatlard.block_cannon.FleetCannons"
 		]
 	},
 	"mixins": [

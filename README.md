@@ -43,7 +43,25 @@ Some shipwrecks have a cannon or two at the gaps in their rails, now and then st
 
 With [Big Boats](https://github.com/fatlard1993/big-boats) 1.9.0 or newer, a cannon built into a ship works while she sails. Pack it, load it, take hold and fire as you would ashore. The barrel turns with her, and what is packed, the aim and the trim all come through docking.
 
-Your own ship's sides do not stop your shot on its way out. A shot that comes down on a ship under way hurts whoever it hits, but breaks, burns and builds nothing on her. A block or a full bucket drops on her deck instead. TNT still goes off and hurts whoever is near, and it and the other loads that are used up ashore are used up here too.
+Your own ship's sides do not stop your shot on its way out. Outside a [fleet battle](#in-a-fleet-battle), a shot that comes down on a ship under way hurts whoever it hits, but breaks, burns and builds nothing on her. A block or a full bucket drops on her deck instead. TNT still goes off and hurts whoever is near, and it and the other loads that are used up ashore are used up here too.
+
+## In a fleet battle
+
+![Two sloops broadside to broadside on the sea under a cliff, one with a red sail and one with a blue, a cannon in the rail on each side and smoke over the two that have just fired](screenshots/fleet-battle.jpg)
+
+With Big Boats 1.9.4 or newer and [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions), the [fleet battle](https://github.com/fatlard1993/big-boats/blob/main/docs/fleet-battle.md) is fought with cannons. A sloop has one in the rail on each side, a two-master two. Every sailor is handed 32 gunpowder and 6 iron blocks with the rest of their kit, and the four TNT they carry fit a barrel too.
+
+Here, and only here, a shot hurts the ship it strikes:
+
+| Load | What it does to their ship |
+|------|----------------------------|
+| Iron and the other heavy metals, obsidian | Knocks out a few blocks of her hull. On the helm, takes 2 to 5 of its 20 strength, more for more powder |
+| TNT | What TNT does there anyway: a big hole, and a helm broken outright from right beside it |
+| Magma, netherrack, lava | Sets her alight where it lands |
+| Ice, snow, water | Puts out what burns near where it lands, on either ship |
+| Any other block | Nothing to her hull. On the helm, a point or two for a hard one |
+
+Whoever is steering stands right up against the helm, so a shot that hits their pilot hits the helm as well. Your own ship takes no harm from your shots, except from TNT, which goes off for everyone. **Cannons** on the preset's Game tab turns them off.
 
 ## What each load does
 
