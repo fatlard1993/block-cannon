@@ -3,6 +3,9 @@
 		"A cannon you pack with gunpowder and load with almost any block, then aim and fire."
 	],
 	"versions": {
+		"0.1.2": [
+			"A cannon on a ship at full sail no longer slips out of its gunner's hands."
+		],
 		"0.1.1": [
 			"A shot no longer flies straight through somebody close to the cannon."
 		],
