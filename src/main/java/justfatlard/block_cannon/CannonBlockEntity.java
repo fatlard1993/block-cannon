@@ -1,5 +1,6 @@
 package justfatlard.block_cannon;
 
+import java.util.ArrayDeque;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -48,6 +49,8 @@ public final class CannonBlockEntity extends BlockEntity implements WorldlyConta
 	private static final int RELOAD_TICKS = 20;
 	/** How far from the barrel its gunner may stand. */
 	private static final double ARMS_LENGTH = 3.5;
+	/** Ticks a gunner aboard may be behind their cannon: the server has them where her deck was a round trip ago. Pandorical allows a click on her as many. */
+	private static final int LATE = 10;
 
 	private final NonNullList<ItemStack> packed = NonNullList.withSize(2, ItemStack.EMPTY);
 	/** The barrel's aim: its yaw measured from the way the mount faces, and its pitch. */
@@ -61,6 +64,8 @@ public final class CannonBlockEntity extends BlockEntity implements WorldlyConta
 	private int fuse;
 	private long readyAt;
 	private final Barrel barrel = new Barrel();
+	/** Where the barrel turned over the last few ticks under way, oldest first. */
+	private final ArrayDeque<Vec3> wake = new ArrayDeque<>();
 
 	public CannonBlockEntity(BlockPos pos, BlockState state) {
 		super(BlockCannon.CANNON_ENTITY, pos, state);
@@ -232,6 +237,10 @@ public final class CannonBlockEntity extends BlockEntity implements WorldlyConta
 			barrel.remove();
 			return false;
 		}
+		if (atSea) {
+			wake.addLast(pivot());
+			if (wake.size() > LATE) wake.removeFirst();
+		}
 		if (gunner != null && !stillThere(gunner, level)) letGo();
 		if (gunner != null) follow(gunner);
 		if (fuse > 0) {
@@ -245,7 +254,11 @@ public final class CannonBlockEntity extends BlockEntity implements WorldlyConta
 
 	private boolean stillThere(ServerPlayer player, ServerLevel level) {
 		return player.isAlive() && !player.hasDisconnected() && player.level() == level && !player.isSpectator()
-			&& !player.isShiftKeyDown() && player.getEyePosition().distanceToSqr(pivot()) <= ARMS_LENGTH * ARMS_LENGTH;
+			&& !player.isShiftKeyDown() && (inReach(player, pivot()) || wake.stream().anyMatch(was -> inReach(player, was)));
+	}
+
+	private static boolean inReach(ServerPlayer player, Vec3 pivot) {
+		return player.getEyePosition().distanceToSqr(pivot) <= ARMS_LENGTH * ARMS_LENGTH;
 	}
 
 	private void follow(ServerPlayer player) {
