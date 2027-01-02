@@ -4,11 +4,13 @@ import java.util.HashSet;
 import java.util.Set;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.BlockItem;
@@ -28,6 +30,9 @@ public final class Shots {
 	/** How far a spray reaches, and how wide: the cosine of the angle off the barrel's line. */
 	private static final double SPRAY_REACH = 12;
 	private static final double SPRAY_WIDTH = Math.cos(Math.toRadians(18));
+
+	/** What water leaves a thrown thing of its speed each tick. */
+	private static final double IN_WATER = 0.8;
 
 	static void register() {
 		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
@@ -60,9 +65,8 @@ public final class Shots {
 		Vec3 pivot = berth.pivot();
 		// At the edge of what is loaded, a look along the barrel would hold the server until the land there is made.
 		if (!room() || !Land.ready(level, pivot, SPRAY_REACH + 2)) return false;
-		double[] way = Ballistics.direction(yaw, pitch);
-		Vec3 along = new Vec3(way[0], way[1], way[2]);
-		Vec3 muzzle = pivot.add(along.scale(Ballistics.exit(0.5, CannonBlockEntity.PIVOT, 0.5, Ballistics.direction(yaw - berth.turned(), pitch)) + 0.02));
+		Vec3 along = along(yaw, pitch);
+		Vec3 muzzle = muzzle(berth, along, yaw, pitch);
 		Effect effect = Effects.of(load);
 
 		if (effect.spray()) {
@@ -77,6 +81,40 @@ public final class Shots {
 		level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, smoke.x, smoke.y, smoke.z, 4 + powder, 0.2, 0.2, 0.2, 0.02);
 		level.playSound(null, pivot.x, pivot.y, pivot.z, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 1.5F + powder * 0.2F, 1.5F - powder * 0.07F);
 		return true;
+	}
+
+	private static Vec3 along(float yaw, float pitch) {
+		double[] way = Ballistics.direction(yaw, pitch);
+		return new Vec3(way[0], way[1], way[2]);
+	}
+
+	private static Vec3 muzzle(Berth berth, Vec3 along, float yaw, float pitch) {
+		return berth.pivot().add(along.scale(Ballistics.exit(0.5, CannonBlockEntity.PIVOT, 0.5, Ballistics.direction(yaw - berth.turned(), pitch)) + 0.02));
+	}
+
+	/**
+	 * Where a shot fired now would first strike the world or a ship, moved a tick at a time as {@link CannonShot}
+	 * moves. Null for a spray, which goes nowhere, and for one that leaves the land that is loaded or the world.
+	 */
+	static @Nullable Vec3 landing(ServerLevel level, ItemStack load, int powder, Berth berth, float yaw, float pitch) {
+		Effect effect = Effects.of(load);
+		if (effect.spray()) return null;
+		Vec3 along = along(yaw, pitch);
+		Vec3 at = muzzle(berth, along, yaw, pitch);
+		Vec3 going = along.scale(Ballistics.speed(powder) * effect.speed()).add(berth.drift());
+		CannonShot unfired = shot(level, null, load, powder, at, berth);
+		for (int tick = 0; tick < CannonShot.LONGEST_FLIGHT; tick++) {
+			if (!Land.ready(level, at, at.add(going), 2)) return null;
+			double left = level.getFluidState(BlockPos.containing(at)).is(FluidTags.WATER) ? IN_WATER : Ballistics.DRAG;
+			going = going.add(0, -Ballistics.GRAVITY, 0).scale(left);
+			Vec3 next = at.add(going);
+			if (next.y < level.getMinY()) return null;
+			var found = level.clip(new ClipContext(at, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, unfired));
+			found = Aboard.between(level, unfired, at, next, found);
+			if (found.getType() != HitResult.Type.MISS) return found.getLocation();
+			at = next;
+		}
+		return null;
 	}
 
 	private static CannonShot shot(ServerLevel level, @Nullable Entity by, ItemStack load, int powder, Vec3 muzzle, Berth berth) {

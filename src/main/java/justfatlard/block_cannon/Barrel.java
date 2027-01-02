@@ -84,7 +84,7 @@ final class Barrel {
 		/** The game draws an item display facing backwards; this turns the model the way it was made. */
 		private static final Quaternionf HALF_ROUND = new Quaternionf().rotationY((float) Math.PI);
 
-		private Part(Level level) {
+		Part(Level level) {
 			super(EntityTypes.ITEM_DISPLAY, level);
 		}
 

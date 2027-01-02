@@ -288,7 +288,7 @@ final class AboardShip {
 	}
 
 	private List<Display.ItemDisplay> parts(ServerLevel level) {
-		return level.getEntitiesOfClass(Display.ItemDisplay.class, around(40), part -> !part.isPassenger());
+		return level.getEntitiesOfClass(Display.ItemDisplay.class, around(40), part -> !part.isPassenger() && !part.hasGlowingTag());
 	}
 
 	/** Over how many ticks a client is told to draw it on its way to where it is put. */

@@ -13,7 +13,7 @@
 	"block.block-cannon-justfatlard.cherry_block_cannon": "Cherry Block Cannon",
 	"block.block-cannon-justfatlard.poplar_block_cannon": "Poplar Block Cannon",
 	"entity.block-cannon-justfatlard.shot": "Cannon Shot",
-	"block-cannon.hold": "Look to aim, punch to fire, sneak to let go",
+	"block-cannon.hold": "Look to aim, use a load to pack it, punch to fire, sneak to let go",
 	"block-cannon.taken": "%s is at this cannon",
 	"block-cannon.powder": "Gunpowder %s of %s",
 	"block-cannon.packed": "%s, %s",

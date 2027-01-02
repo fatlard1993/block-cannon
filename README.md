@@ -22,12 +22,15 @@ The mount stays where you put it. The barrel turns all the way round, and straig
 
 | To | Do this |
 |----|---------|
-| Pack it | Click it with gunpowder, one for each click, up to 8. More flies further and hits harder |
+| Pack it | Click it with gunpowder, one for each click, up to 8, or hold the button. More flies further and hits harder |
 | Load it | Click it with a whole block or a full bucket |
 | Aim it | Click it with anything else, or an empty hand, to take hold. The barrel follows where you look |
+| Reload it | Keep hold and keep looking at your target: use gunpowder or a load anywhere, and it goes into the cannon |
 | Fire it | Punch, once you have hold of it. The fuse burns for half a second |
 | Let go | Sneak, or walk away |
 | Empty it | Sneak and click it with an empty hand |
+
+While you have hold of a cannon that is packed and loaded, a yellow ring shows where the shot will come down, outlined through whatever is in the way. Only you see it. It does not count people or animals in between, and a load that sprays has none.
 
 One gunpowder lobs a block about 14 blocks. Eight throw it well over 100.
 
@@ -93,11 +96,12 @@ A block with something of its own stays out: one with a name, or with things in 
 
 A shot can do what its gunner could do by hand, and nothing more. A block is placed as if they placed it, a bucket emptied as if they emptied it, and a blast is theirs, so land and builds that are protected from them are protected from their cannon. Players on one team with friendly fire off cannot hurt each other with one. A shot whose gunner has left the game, or is in another dimension, breaks and places nothing and hurts no player.
 
-Three settings are on the mod's page of the mod menu, and in `config/block-cannon-justfatlard.json`:
+Four settings are on the mod's page of the mod menu, and in `config/block-cannon-justfatlard.json`:
 
 - **Shots change blocks**: off, what is fired drops where it lands, and nothing is broken, burned or placed
 - **Shots in the air**: how many may fly at once on the whole server, 48 to begin with
 - **Cannons in shipwrecks**: off, wrecks in newly made land have none
+- **Landing mark**: off, a gunner is not shown where the shot will come down
 
 With the `tnt_explodes` game rule off, nothing a cannon fires explodes.
 

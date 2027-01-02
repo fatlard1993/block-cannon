@@ -34,7 +34,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class CannonShot extends Snowball {
 	/** Long enough to cross any world anybody can see; a shot still going then has been caught by something. */
-	private static final int LONGEST_FLIGHT = 600;
+	static final int LONGEST_FLIGHT = 600;
 	private static final double BOUNCE = 0.75;
 
 	private int powder = 1;

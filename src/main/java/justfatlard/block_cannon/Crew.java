@@ -11,11 +11,17 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** Who is at which cannon, and the cannons with something to do. Every other cannon costs nothing. */
 public final class Crew {
@@ -42,6 +48,13 @@ public final class Crew {
 			AT.containsKey(player.getUUID()) && !level.isClientSide() ? InteractionResult.FAIL : InteractionResult.PASS);
 		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
 			AT.containsKey(player.getUUID()) && !level.isClientSide() ? InteractionResult.FAIL : InteractionResult.PASS);
+		// What is in a gunner's hand goes into the cannon wherever they are looking, so reloading does not spoil the aim.
+		UseItemCallback.EVENT.register(Crew::packs);
+		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+			BlockState clicked = level.getBlockState(hit.getBlockPos());
+			if (clicked.getBlock() instanceof CannonBlock || clicked.getMenuProvider(level, hit.getBlockPos()) != null) return InteractionResult.PASS;
+			return packs(player, level, hand);
+		});
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			CannonBlockEntity cannon = AT.get(handler.getPlayer().getUUID());
 			if (cannon != null) cannon.letGo();
@@ -50,6 +63,14 @@ public final class Crew {
 			AT.clear();
 			WORKING.clear();
 		});
+	}
+
+	private static InteractionResult packs(Player player, Level level, InteractionHand hand) {
+		if (!(player instanceof ServerPlayer gunner)) return InteractionResult.PASS;
+		CannonBlockEntity cannon = AT.get(gunner.getUUID());
+		if (cannon == null) return InteractionResult.PASS;
+		boolean meant = hand == InteractionHand.MAIN_HAND ? cannon.packFromAim(gunner, gunner.getMainHandItem()) : cannon.packedNow(gunner);
+		return meant ? InteractionResult.FAIL : InteractionResult.PASS;
 	}
 
 	static void wake(CannonBlockEntity cannon) {

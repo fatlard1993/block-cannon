@@ -17,6 +17,9 @@ public final class Config {
 	@Entry(label = "Cannons in shipwrecks", description = "Some shipwrecks in newly made land have a cannon or two aboard")
 	public boolean cannonsInWrecks = true;
 
+	@Entry(label = "Landing mark", description = "Whoever has hold of a packed cannon sees a mark where its shot will come down. Nobody else does")
+	public boolean landingMark = true;
+
 	private static ConfigFile<Config> file;
 
 	static void register() {

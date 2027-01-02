@@ -205,6 +205,7 @@ def main():
     colours = materials()
     shades = {pattern: write_pattern(pattern, chest) for pattern, chest in trims().items()}
     write(os.path.join(ASSETS, "items/barrel.json"), trimmed(model("block/barrel"), by_trim("block", shades, colours)), compact=True)
+    write(os.path.join(ASSETS, "items/landing_mark.json"), {"model": model("item/landing_mark")})
     overlays = by_trim("item", shades, colours)
     kinds = woods()
     for wood in kinds:

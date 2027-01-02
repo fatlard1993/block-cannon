@@ -64,6 +64,9 @@ public final class CannonBlockEntity extends BlockEntity implements WorldlyConta
 	private int fuse;
 	private long readyAt;
 	private final Barrel barrel = new Barrel();
+	private final LandingMark mark = new LandingMark();
+	/** When its gunner last packed it without clicking on it. */
+	private long packedAt = -1;
 	/** Where the barrel turned over the last few ticks under way, oldest first. */
 	private final ArrayDeque<Vec3> wake = new ArrayDeque<>();
 
@@ -116,6 +119,24 @@ public final class CannonBlockEntity extends BlockEntity implements WorldlyConta
 			sound(SoundEvents.CHAIN.stepSound(), 1.0F, 0.6F);
 			tell(player, Component.translatable("block-cannon.hold"));
 		}
+	}
+
+	/**
+	 * Its gunner uses what is in their hand without looking at the cannon, so the aim is kept: what goes in
+	 * goes in, and what is meant for it but has no room stays in the hand. Whether it was meant for the cannon.
+	 */
+	boolean packFromAim(ServerPlayer player, ItemStack held) {
+		boolean powder = held.is(Items.GUNPOWDER);
+		if (!powder && Loads.accepts(held) == Loads.Answer.NO) return false;
+		if (powder ? powder() < Ballistics.MOST_POWDER : load().isEmpty()) use(player, held);
+		else tell(player, contents());
+		packedAt = player.level().getGameTime();
+		return true;
+	}
+
+	/** Whether the click that has just packed it is still being answered: the other hand is asked after the first. */
+	boolean packedNow(ServerPlayer player) {
+		return packedAt == player.level().getGameTime();
 	}
 
 	/** Takes back out what went in last: the load, then all the powder. */
@@ -243,6 +264,7 @@ public final class CannonBlockEntity extends BlockEntity implements WorldlyConta
 		}
 		if (gunner != null && !stillThere(gunner, level)) letGo();
 		if (gunner != null) follow(gunner);
+		if (gunner != null && level.getGameTime() % 2 == 0) markLanding(level, gunner);
 		if (fuse > 0) {
 			Vec3 at = pivot().add(0, 0.35, 0);
 			level.sendParticles(ParticleTypes.SMALL_FLAME, at.x, at.y, at.z, 2, 0.05, 0.05, 0.05, 0.01);
@@ -250,6 +272,11 @@ public final class CannonBlockEntity extends BlockEntity implements WorldlyConta
 		}
 		boolean settling = barrel.pose(level, pivot(), worldYaw(), pitch, ((CannonBlock) getBlockState().getBlock()).wood(), components().get(DataComponents.TRIM), atSea);
 		return atSea || gunner != null || fuse > 0 || settling;
+	}
+
+	private void markLanding(ServerLevel level, ServerPlayer player) {
+		boolean packed = Config.get().landingMark && powder() > 0 && !load().isEmpty();
+		mark.show(level, player, packed ? Shots.landing(level, load(), powder(), berth(), worldYaw(), pitch) : null);
 	}
 
 	private boolean stillThere(ServerPlayer player, ServerLevel level) {
@@ -274,6 +301,7 @@ public final class CannonBlockEntity extends BlockEntity implements WorldlyConta
 	}
 
 	void letGo() {
+		mark.remove();
 		if (gunner == null) return;
 		Crew.left(gunner);
 		gunner = null;

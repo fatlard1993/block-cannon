@@ -90,6 +90,7 @@ public final class CannonTest implements FabricClientGameTest {
 			yard = get(level -> game.player().blockPosition()).offset(12, 0, 0);
 
 			byHand();
+			reloadsOnAim();
 			lands();
 			explodes();
 			spillsAndHits();
@@ -151,6 +152,74 @@ public final class CannonTest implements FabricClientGameTest {
 		game.waitTicks(15);
 		check("sneaking lets go", Math.abs(cannon(at, CannonBlockEntity::worldYaw) + 60) < 1, "still follows");
 		Hands.order(game, "gamemode creative");
+	}
+
+	/** Packed, aimed, fired and packed again without a look at the cannon, and each shot lands on its mark. */
+	private void reloadsOnAim() {
+		clear();
+		BlockPos at = yard;
+		run(level -> level.setBlockAndUpdate(at, BlockCannon.cannon("spruce").defaultBlockState().setValue(CannonBlock.FACING, Direction.SOUTH)));
+		Hands.order(game, "gamemode survival");
+		Hands.order(game, "tp @s %d %d %d 0 35".formatted(at.getX(), at.getY(), at.getZ() - 2));
+		hold(ItemStack.EMPTY);
+		use();
+		look(0, -30);
+		game.waitTicks(20);
+		check("an empty cannon has no mark", get(this::marks).isEmpty(), get(this::marks).size() + " marks");
+		for (int shot = 0; shot < 2; shot++) {
+			hold(new ItemStack(Items.GUNPOWDER, 2 + shot));
+			for (int click = 0; click < 2 + shot; click++) use();
+			check("powder goes in from a look at the sky", cannon(at, CannonBlockEntity::powder) == 2 + shot && held().isEmpty(), "packed " + cannon(at, CannonBlockEntity::powder) + ", held " + held());
+			hold(new ItemStack(Items.STONE_BRICKS, 3));
+			use();
+			check("and a load", cannon(at, c -> c.load().is(Items.STONE_BRICKS)) && held().getCount() == 2, "loaded with " + cannon(at, c -> c.load().toString()) + ", held " + held());
+			check("with the aim kept", Math.abs(cannon(at, CannonBlockEntity::worldYaw)) < 1 && Math.abs(cannon(at, CannonBlockEntity::pitch) + 30) < 1, "pitch " + cannon(at, CannonBlockEntity::pitch));
+			// Down at the floor beside the cannon, within reach: a load there is no room for is not built with.
+			look(40, 60);
+			game.waitTicks(15);
+			use();
+			check("a second load stays in the hand", held().getCount() == 2 && blocks(Blocks.STONE_BRICKS) == 0, "held " + held() + ", " + blocks(Blocks.STONE_BRICKS) + " placed");
+			look(0, -30);
+			game.waitTicks(20);
+			List<Display.ItemDisplay> marks = get(this::marks);
+			check("one mark shows where it will land", marks.size() == 1, marks.size() + " marks");
+			if (marks.isEmpty()) return;
+			Vec3 mark = marks.getFirst().position();
+			check("the gunner sees it and nobody else", get(level -> marks.getFirst().broadcastToPlayer(game.player()) && !marks.getFirst().broadcastToPlayer(mate(level))), "shown to the wrong player");
+			int seen = game.context().computeOnClient(client -> client.level.getEntity(marks.getFirst().getId()) == null ? 0 : 1);
+			check("and it has reached their game", seen == 1, "not there");
+			look(0, -6);
+			game.waitTicks(20);
+			game.context().takeScreenshot("landing-mark-" + shot);
+			look(0, -30);
+			game.waitTicks(20);
+			game.context().getInput().pressKey(options -> options.keyAttack);
+			game.waitTicks(20);
+			check("fired, its mark goes", get(this::marks).isEmpty(), "still there");
+			Vec3 landed = null;
+			for (int wait = 0; wait < 40 && landed == null; wait++) {
+				game.waitTicks(3);
+				landed = get(level -> {
+					for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(mark).offset(-4, -4, -4), BlockPos.containing(mark).offset(4, 4, 4))) {
+						if (level.getBlockState(pos).is(Blocks.STONE_BRICKS)) return Vec3.atCenterOf(pos);
+					}
+					return null;
+				});
+			}
+			check("the shot lands on its mark", landed != null && landed.distanceTo(mark) < 1, "marked " + mark + ", landed " + landed);
+			if (landed != null) {
+				Vec3 block = landed;
+				run(level -> level.setBlockAndUpdate(BlockPos.containing(block), Blocks.AIR.defaultBlockState()));
+			}
+		}
+		game.context().getInput().holdKeyFor(options -> options.keyShift, 3);
+		game.waitTicks(5);
+		check("and it is let go of", !cannon(at, CannonBlockEntity::held), "still held");
+		Hands.order(game, "gamemode creative");
+	}
+
+	private List<Display.ItemDisplay> marks(ServerLevel level) {
+		return level.getEntitiesOfClass(Display.ItemDisplay.class, new AABB(yard).inflate(120), Entity::hasGlowingTag);
 	}
 
 	private void lands() {
