@@ -3,6 +3,10 @@
 		"A cannon you pack with gunpowder and load with almost any block, then aim and fire."
 	],
 	"versions": {
+		"0.2.0": [
+			"A ring only you see shows where the shot will come down. A setting turns it off.",
+			"Powder and loads go into a cannon without looking away from your target."
+		],
 		"0.1.3": [
 			"Cannons in Big Boats' fleet battle: at the rails of both ships, with powder and iron for every sailor."
 		],
